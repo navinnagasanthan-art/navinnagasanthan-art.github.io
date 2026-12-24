@@ -1176,7 +1176,6 @@ document.getElementById("removeKeyBtn").onclick = () => {
 
 /* ---------- Start ---------- */
 updateBrainStatus();
-/* Brain auto open if no key */ if(!groqKey && location.hostname!=="localhost") settingsEl.style.display="block";
 renderFiles();
 if(history.length){
   for(const m of history.slice(-20)) addMsg(m.role === "user" ? "user" : "assistant", m.content);
