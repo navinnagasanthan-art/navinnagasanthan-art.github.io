@@ -554,8 +554,8 @@ async function send(){
     const q = text.replace(/laptop la|youtube|open pannu|play pannu/gi, "").trim();
     const url = q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : "https://www.youtube.com";
     if(await checkAgent()){
-      await laptopDo("open_url", {url});
-      addMsg("assistant", "📺 Nanba, laptop la YouTube open panniten!");
+      addMsg("assistant", "📺 Nanba, laptop la YouTube open pandren!");
+      window.location.href = url;
     } else {
       window.__maniPhone = true; await relaySend(text);
       addMsg("assistant", "📲 Nanba, laptop Mani ku anuppiten. Ippo YouTube open aagum.");
