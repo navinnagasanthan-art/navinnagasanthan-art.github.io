@@ -105,6 +105,11 @@
     <button class="btn" id="saveGeminiBtn">Save pannu</button>
   </div>
   <div id="geminiMsg" style="color:var(--muted);margin-top:6px"></div>
+  <div style="margin-top:12px"><b>🧠 Talent brains</b> — Gemini: voice/screen/website • Groq: fast chat • OpenRouter: code/idea • Mistral: English/email. Limit mudinja automatic backup brain.</div>
+  <div class="row"><input type="password" id="openrouterKey" placeholder="OpenRouter API key paste pannunga" autocomplete="off" style="flex:1;min-width:220px"><button class="btn" id="saveOpenrouterBtn">Save pannu</button></div>
+  <div id="openrouterMsg" style="color:var(--muted);margin-top:6px"></div>
+  <div class="row"><input type="password" id="mistralKey" placeholder="Mistral API key paste pannunga" autocomplete="off" style="flex:1;min-width:220px"><button class="btn" id="saveMistralBtn">Save pannu</button></div>
+  <div id="mistralMsg" style="color:var(--muted);margin-top:6px"></div>
 </div>
 
 <div id="memoryPanel" style="display:none;background:var(--panel);border-bottom:1px solid var(--border);padding:12px 14px;font-size:13px;line-height:1.6">
@@ -507,7 +512,39 @@ async function askGroqTools(messages, onToken){
   return "Nanba, laptop velai mudiyala, marupadiyum sollunga.";
 }
 
-async function askGroq(messages, onToken){
+
+async function askGemini(messages,onToken){
+  const sys=messages.filter(m=>m.role==="system").map(m=>m.content).join("\n");
+  let contents=messages.filter(m=>m.role!=="system").map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]}));
+  const tool={functionDeclarations:[{name:"laptop",description:"Navin laptop la velai seiyya. action: open_url, open_app, type_text, press_keys, click_at, scroll, see_screen, screenshot, list_files, read_file, write_file, search_files, clipboard_get, clipboard_set, volume, lock_screen, screen_off, screen_on, sleep, system_info, youtube_play. args object.",parameters:{type:"OBJECT",properties:{action:{type:"STRING"},args:{type:"OBJECT"}},required:["action"]}}]};
+  for(let step=0;step<8;step++){
+    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+encodeURIComponent(geminiKey),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents,tools:[tool]})});
+    const j=await r.json();
+    if(!r.ok) throw new Error("gemini "+r.status+" "+((j.error&&j.error.message)||""));
+    const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
+    const calls=parts.filter(p=>p.functionCall);
+    if(calls.length){
+      contents.push({role:"model",parts});
+      const responses=[];
+      for(const p of calls){
+        const a=p.functionCall.args||{}; let result="";
+        try{
+          onToken("💻 Laptop la pandren: "+a.action+"…");
+          if(a.action==="see_screen"){const b64=await laptopDo("screenshot_base64",{});result=await seeImage(b64,(a.args&&a.args.question)||"Screen la enna irukku?");}
+          else result=await laptopDo(a.action,a.args||{});
+        }catch(e){result="Error: "+e.message;}
+        responses.push({functionResponse:{name:"laptop",response:{result:String(result).slice(0,6000)}}});
+      }
+      contents.push({role:"user",parts:responses});
+      continue;
+    }
+    const full=parts.map(p=>p.text||"").join("");
+    onToken(full); return full;
+  }
+  return "Nanba, velai mudiyala, marubadiyum sollunga.";
+}
+
+async function askGroqOriginal(messages, onToken){
   if(await checkAgent()){
     const sys = { role: "system", content: "Unakku Navin oda laptop full access irukku (laptop tool). Navin laptop la panna sonna velaiya tool vechu seiyyi, mudinjadhum enna panna nu sollu. Navin dhaan laptop owner, avan sonna velaiya seiyyi. Password avan kitta kekkaadha, avane type pannuvaan." };
     return askGroqTools([sys, ...messages], onToken);
@@ -549,6 +586,48 @@ async function askGroq(messages, onToken){
   return full;
 }
 
+
+let openrouterKey="",mistralKey="";
+try{openrouterKey=localStorage.getItem("mani_openrouter_key")||"";mistralKey=localStorage.getItem("mani_mistral_key")||"";}catch(e){}
+async function askOpenAICompat(url,key,model,messages,onToken){
+  let msgs=[...messages];
+  for(let step=0;step<6;step++){
+    const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model,messages:msgs,tools:[LAPTOP_TOOL],tool_choice:"auto",temperature:0.5})});
+    if(!r.ok){const t=await r.text().catch(()=>"");throw new Error(model+" "+r.status+" "+t.slice(0,160));}
+    const j=await r.json();const m=j.choices[0].message;
+    if(m.tool_calls&&m.tool_calls.length){msgs.push(m);
+      for(const tc of m.tool_calls){let result="";try{const a=JSON.parse(tc.function.arguments||"{}");onToken("💻 Laptop la pandren: "+a.action+"…");
+        if(a.action==="see_screen"){const b64=await laptopDo("screenshot_base64",{});result=await seeImage(b64,(a.args&&a.args.question)||"Screen la enna irukku?");}
+        else result=await laptopDo(a.action,a.args||{});}catch(e){result="Error: "+e.message;}
+        msgs.push({role:"tool",tool_call_id:tc.id,content:String(result).slice(0,6000)});}
+      continue;}
+    const full=m.content||"";onToken(full);return full;
+  }
+  return "Nanba, velai mudiyala.";
+}
+function brainOrder(messages){
+  const last=(messages.filter(m=>m.role==="user").slice(-1)[0]||{}).content||"";
+  const t=last.toLowerCase();
+  if(/(code|app|website build|python|javascript|idea|plan|periya|explain)/.test(t)) return ["openrouter","gemini","mistral","groq"];
+  if(/(email|resume|english|letter|application|cover|grammar)/.test(t)) return ["mistral","gemini","openrouter","groq"];
+  if(/(screen|website|login|profile|job|apply|youtube|song|file|laptop|open|click|type)/.test(t)) return ["gemini","groq","openrouter","mistral"];
+  return ["groq","gemini","mistral","openrouter"];
+}
+async function askTalentBrain(messages,onToken){
+  const brains={
+    gemini:()=>geminiKey?askGemini(messages,onToken):Promise.reject(new Error("no gemini key")),
+    groq:()=>groqKey?askGroqOriginal(messages,onToken):Promise.reject(new Error("no groq key")),
+    openrouter:()=>openrouterKey?askOpenAICompat("https://openrouter.ai/api/v1/chat/completions",openrouterKey,"openrouter/free",messages,onToken):Promise.reject(new Error("no openrouter key")),
+    mistral:()=>mistralKey?askOpenAICompat("https://api.mistral.ai/v1/chat/completions",mistralKey,"mistral-small-latest",messages,onToken):Promise.reject(new Error("no mistral key"))
+  };
+  let lastErr;
+  for(const name of brainOrder(messages)){
+    try{const out=await brains[name]();if(out)return out;}catch(e){lastErr=e;}
+  }
+  throw lastErr||new Error("brain illa");
+}
+
+async function askGroq(messages,onToken){return askTalentBrain(messages,onToken);}
 async function send(){
   let text = inputEl.value.trim();
   text = text.replace(/you\s*tube/gi, "YouTube").replace(/aroplenla powom/gi, "Paal Dabba Aeroplane la povom").replace(/aroplen/gi, "Aeroplane").replace(/chinrella/gi, "Cindrella").replace(/tranding/gi, "trending");
