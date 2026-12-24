@@ -550,6 +550,23 @@ async function send(){
   addMsg("user", text);
   history.push({ role: "user", content: text });
   const laptopWork = /(youtube|open pannu|screen|play pannu|skip pannu|laptop|file|app open|volume|lock pannu|type pannu|click pannu)/i.test(text);
+  const siteMatch = text.match(/(youtube|instagram|facebook|gmail|google|whatsapp|linkedin|github|chatgpt|spotify|amazon|flipkart)/i);
+  if(laptopWork && siteMatch && !/youtube/i.test(text)){
+    const site = siteMatch[1].toLowerCase();
+    const urls = {instagram:"https://www.instagram.com",facebook:"https://www.facebook.com",gmail:"https://mail.google.com",google:"https://www.google.com",whatsapp:"https://web.whatsapp.com",linkedin:"https://www.linkedin.com",github:"https://github.com",chatgpt:"https://chatgpt.com",spotify:"https://open.spotify.com",amazon:"https://www.amazon.in",flipkart:"https://www.flipkart.com"};
+    const q = text.replace(new RegExp(site,"ig"),"").replace(/laptop la|open pannu|search pannu|play pannu/gi,"").trim();
+    const url = q ? "https://www.google.com/search?q=" + encodeURIComponent(site + " " + q) : urls[site];
+    if(await checkAgent()){
+      addMsg("assistant", "🌐 Seri nanba, Chrome la " + site + " open pandren!");
+      await new Promise(r => setTimeout(r, 1800));
+      window.location.href = url;
+    } else {
+      window.__maniPhone = true; await relaySend(text);
+      addMsg("assistant", "📲 Seri nanba, laptop Mani ku anuppiten. Chrome la " + site + " open aagum.");
+    }
+    busy = false; sendBtn.disabled = false;
+    return;
+  }
   if(laptopWork && /youtube/i.test(text)){
     const q = text.replace(/laptop la|youtube|open pannu|play pannu/gi, "").trim();
     const url = q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : "https://www.youtube.com";
