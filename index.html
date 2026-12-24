@@ -573,9 +573,15 @@ async function send(){
     const q = text.replace(/laptop la|youtube la|youtube|open panni|open pannu|search pannu|play pannu|ad vantha skip pannu|ad vandha skip pannu|skip pannu|\bla\b/gi, "").replace(/\s+/g," ").trim();
     const url = q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : "https://www.youtube.com";
     if(await checkAgent()){
-      addMsg("assistant", "📺 Seri nanba, Chrome la YouTube open panni " + (q || "") + " theduren. Ad vandha skip panna paarunga.");
-      await new Promise(r => setTimeout(r, 1800));
-      window.location.href = url;
+      if(/play/i.test(text) && q){
+        addMsg("assistant", "📺 Seri nanba, Chrome la " + q + " play pandren. Ad vandha skip panniduven.");
+        try{ await laptopDo("youtube_play", {query: q}); }
+        catch(e){ window.location.href = url; }
+      } else {
+        addMsg("assistant", "📺 Seri nanba, Chrome la YouTube open pandren!");
+        await new Promise(r => setTimeout(r, 1800));
+        window.location.href = url;
+      }
     } else {
       window.__maniPhone = true; await relaySend(text);
       addMsg("assistant", "📲 Nanba, laptop Mani ku anuppiten. Ippo YouTube open aagum.");
@@ -591,6 +597,11 @@ async function send(){
     history.push({ role: "assistant", content: b.textContent });
     busy = false; sendBtn.disabled = false;
     return;
+  }
+  if(/agent restart/i.test(text)){
+    addMsg("assistant", "🔄 Agent restart pandren nanba…");
+    try{ await laptopDo("run_powershell", {command: "$p=(Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue).OwningProcess; Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile','-Command',\"Start-Sleep 2; if($p){Stop-Process -Id $p -Force}; Set-Location C:\\Users\\navin\\Documents\\ManiAI; python mani_agent.py\""}); }catch(e){}
+    busy = false; sendBtn.disabled = false; return;
   }
   const remembered = maybeRemember(text);
 
@@ -1063,8 +1074,14 @@ async function initRelay(){
               const site = sm[1];
               const urls = {youtube:"https://www.youtube.com",instagram:"https://www.instagram.com",facebook:"https://www.facebook.com",gmail:"https://mail.google.com",google:"https://www.google.com",whatsapp:"https://web.whatsapp.com",linkedin:"https://www.linkedin.com",github:"https://github.com",chatgpt:"https://chatgpt.com",spotify:"https://open.spotify.com",amazon:"https://www.amazon.in",flipkart:"https://www.flipkart.com"};
               const q = j.message.replace(new RegExp(site + " la|" + site + "|laptop la|open panni|open pannu|search pannu|play pannu|ad vantha skip pannu|ad vandha skip pannu|skip pannu|\\bla\\b","gi"), "").replace(/\s+/g," ").trim();
-              addMsg("assistant", "🌐 Seri nanba, Chrome la " + site + " open pandren!"); await new Promise(r => setTimeout(r, 1800));
-              window.location.href = site === "youtube" && q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : (q ? "https://www.google.com/search?q=" + encodeURIComponent(site + " " + q) : urls[site]);
+              if(site === "youtube" && /play/i.test(j.message) && q){
+                addMsg("assistant", "📺 Seri nanba, phone command vandhuduchu. " + q + " play pandren, ad vandha skip panniduven.");
+                try{ await laptopDo("youtube_play", {query: q}); }
+                catch(e){ window.location.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(q); }
+              } else {
+                addMsg("assistant", "🌐 Seri nanba, Chrome la " + site + " open pandren!"); await new Promise(r => setTimeout(r, 1800));
+                window.location.href = site === "youtube" && q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : (q ? "https://www.google.com/search?q=" + encodeURIComponent(site + " " + q) : urls[site]);
+              }
             } else {
               inputEl.value = j.message;
               send();
