@@ -1035,7 +1035,7 @@ const RELAY_TOPIC = "mani-navin-362c0c8063ce";
 let relaySource = null;
 async function relaySend(text){
   try{
-    await fetch("https://ntfy.sh/" + RELAY_TOPIC + "/publish?message=" + encodeURIComponent(text), { mode: "no-cors" });
+    await fetch("https://ntfy.envs.net/" + RELAY_TOPIC + "/publish?message=" + encodeURIComponent(text), { mode: "no-cors" });
     return true;
   }catch(e){ return false; }
 }
@@ -1044,7 +1044,7 @@ let relaySince = Math.floor(Date.now()/1000);
 async function initRelay(){
   setInterval(async () => {
     try{
-      const r = await fetch("https://ntfy.sh/" + RELAY_TOPIC + "/json?poll=1&since=" + relaySince);
+      const r = await fetch("https://ntfy.envs.net/" + RELAY_TOPIC + "/json?poll=1&since=" + relaySince);
       const txt = await r.text();
       txt.trim().split("\n").forEach(async line => {
         if(!line) return;
