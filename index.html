@@ -1009,15 +1009,22 @@ async function relaySend(text){
   }catch(e){ return false; }
 }
 async function initRelay(){
-  if(await checkAgent()){
+  {
     // Laptop Mani: phone instructions kekkum
     relaySource = new EventSource("https://ntfy.sh/" + RELAY_TOPIC + "/sse");
     relaySource.onmessage = (e) => {
       try{
         const j = JSON.parse(e.data);
         if(j.event === "message" && j.message){
-          inputEl.value = j.message;
-          send();
+          const t = j.message.toLowerCase();
+          if(t.includes("youtube")){
+            const q = j.message.replace(/laptop la|youtube|open pannu|play pannu/gi, "").trim();
+            window.open(q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : "https://www.youtube.com", "_blank");
+            addMsg("assistant", "📺 YouTube open panniten nanba!");
+          } else {
+            inputEl.value = j.message;
+            send();
+          }
         }
       }catch(err){}
     };
