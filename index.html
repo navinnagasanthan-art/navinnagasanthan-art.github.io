@@ -1019,7 +1019,7 @@ async function initRelay(){
           const t = j.message.toLowerCase();
           if(t.includes("youtube")){
             const q = j.message.replace(/laptop la|youtube|open pannu|play pannu/gi, "").trim();
-            window.open(q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : "https://www.youtube.com", "_blank");
+            window.location.href = q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : "https://www.youtube.com";
             addMsg("assistant", "📺 YouTube open panniten nanba!");
           } else {
             inputEl.value = j.message;
