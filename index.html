@@ -545,7 +545,7 @@ async function askGroq(messages, onToken){
 
 async function send(){
   let text = inputEl.value.trim();
-  text = text.replace(/you\s*tube/gi, "YouTube").replace(/aroplenla powom/gi, "Paal Dabba Aeroplane la povom").replace(/aroplen/gi, "Aeroplane");
+  text = text.replace(/you\s*tube/gi, "YouTube").replace(/aroplenla powom/gi, "Paal Dabba Aeroplane la povom").replace(/aroplen/gi, "Aeroplane").replace(/chinrella/gi, "Cindrella").replace(/tranding/gi, "trending");
   if(!text || busy) return;
   busy = true; sendBtn.disabled = true;
   inputEl.value = ""; inputEl.style.height = "auto";
@@ -569,7 +569,7 @@ async function send(){
     busy = false; sendBtn.disabled = false;
     return;
   }
-  if(laptopWork && /youtube/i.test(text)){
+  if(laptopWork && (/youtube/i.test(text) || (/play/i.test(text) && /song/i.test(text)))){
     const q = text.replace(/laptop la|youtube la|youtube|open panni|open pannu|search pannu|play pannu|ad vantha skip pannu|ad vandha skip pannu|skip pannu|\bla\b/gi, "").replace(/\s+/g," ").trim();
     const url = q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : "https://www.youtube.com";
     if(await checkAgent()){
@@ -1069,7 +1069,8 @@ async function initRelay(){
             if(window.__maniPhone) return;
             j.message = j.message.slice(7).replace(/you\s*tube/gi, "YouTube").replace(/aroplenla powom/gi, "Paal Dabba Aeroplane la povom");
             const t = j.message.toLowerCase();
-            const sm = t.match(/(youtube|instagram|facebook|gmail|google|whatsapp|linkedin|github|chatgpt|spotify|amazon|flipkart)/);
+            let sm = t.match(/(youtube|instagram|facebook|gmail|google|whatsapp|linkedin|github|chatgpt|spotify|amazon|flipkart)/);
+            if(!sm && /play/.test(t) && /song/.test(t)) sm = ["youtube", "youtube"];
             if(sm){
               const site = sm[1];
               const urls = {youtube:"https://www.youtube.com",instagram:"https://www.instagram.com",facebook:"https://www.facebook.com",gmail:"https://mail.google.com",google:"https://www.google.com",whatsapp:"https://web.whatsapp.com",linkedin:"https://www.linkedin.com",github:"https://github.com",chatgpt:"https://chatgpt.com",spotify:"https://open.spotify.com",amazon:"https://www.amazon.in",flipkart:"https://www.flipkart.com"};
