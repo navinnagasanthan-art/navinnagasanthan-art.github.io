@@ -1155,7 +1155,7 @@ document.getElementById("memoryAddBtn").onclick = () => {
   if(v){ memories.push(v); save("mani_memory", memories); inp.value = ""; renderMemories(); }
 };
 document.getElementById("settingsBtn").onclick = () => {
-  settingsEl.style.display = settingsEl.style.display === "block" ? "none" : "block";
+  settingsEl.style.display = getComputedStyle(settingsEl).display === "none" ? "block" : "none";
   updateBrainStatus();
 };
 document.getElementById("saveKeyBtn").onclick = () => {
@@ -1176,6 +1176,7 @@ document.getElementById("removeKeyBtn").onclick = () => {
 
 /* ---------- Start ---------- */
 updateBrainStatus();
+/* Brain auto open if no key */ if(!groqKey && location.hostname!=="localhost") settingsEl.style.display="block";
 renderFiles();
 if(history.length){
   for(const m of history.slice(-20)) addMsg(m.role === "user" ? "user" : "assistant", m.content);
