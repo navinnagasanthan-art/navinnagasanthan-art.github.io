@@ -1178,44 +1178,40 @@ inputEl.focus();
 </script>
 
 <script>
-// Hey Mani wake word — laptop la Mani app open la irundha eppaume kekkum
+// Hey Mani wake word v2
 (function(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if(!SR) return;
-  let rec;
+  const badge=document.createElement('div');
+  badge.textContent='🎙️ Hey Mani kekkuren…';
+  badge.style.cssText='position:fixed;bottom:14px;left:14px;background:#ff8c00;color:#fff;padding:8px 14px;border-radius:20px;z-index:9999;font-weight:bold';
+  document.body.appendChild(badge);
+  if(!SR){badge.textContent='🎙️ Voice kekka mudiyala';return;}
+  let rec,last=0;
   function start(){
     try{
-      rec = new SR(); rec.continuous=true; rec.interimResults=true; rec.lang='en-IN';
-      rec.onresult = e=>{
-        const t = Array.from(e.results).map(r=>r[0].transcript).join(' ').toLowerCase();
-        if(/hey mani|hai mani|hei mani/.test(t)){
-          window.focus();
-          document.title = '🪔 Mani — Sollunga nanba!';
-          try{ const u=new SpeechSynthesisUtterance('Sollunga nanba'); u.lang='ta-IN'; speechSynthesis.speak(u);}catch(_){}
-          const inp=document.querySelector('textarea,input[type=text]');
-          if(inp) inp.focus();
+      rec=new SR(); rec.continuous=true; rec.interimResults=true; rec.lang='en-IN'; rec.maxAlternatives=3;
+      rec.onstart=()=>badge.textContent='🎙️ Hey Mani kekkuren…';
+      rec.onresult=e=>{
+        let t='';
+        for(const r of e.results) for(let i=0;i<r.length;i++) t+=' '+r[i].transcript;
+        t=t.toLowerCase();
+        badge.textContent='🎙️ Kettadhu: '+t.slice(-40);
+        if(/(hey|hai|hei|hi)?\s*(mani|manny|money|manee|maani)/.test(t) && Date.now()-last>5000){
+          last=Date.now(); window.focus();
+          badge.textContent='🪔 Sollunga nanba!';
+          document.title='🪔 Mani — Sollunga nanba!';
+          try{const u=new SpeechSynthesisUtterance('Sollunga nanba');u.lang='ta-IN';speechSynthesis.speak(u);}catch(_){}
+          const inp=document.querySelector('textarea,input[type=text]'); if(inp)inp.focus();
+          setTimeout(()=>badge.textContent='🎙️ Hey Mani kekkuren…',4000);
         }
       };
-      rec.onend = ()=> setTimeout(start, 1000);
-      rec.onerror = ()=> setTimeout(start, 3000);
+      rec.onend=()=>setTimeout(start,800);
+      rec.onerror=ev=>{badge.textContent='🎙️ '+ev.error+' — marubadiyum kekkuren';setTimeout(start,2000);};
       rec.start();
-    }catch(_){ setTimeout(start, 5000); }
+    }catch(_){setTimeout(start,3000);}
   }
-  document.addEventListener('click', ()=>{ if(!rec) start(); }, {once:true});
   start();
 })();
-</script>
-
-<script>
-// Mani autostart setup command
-document.addEventListener('DOMContentLoaded',()=>{
-  const oldSend = window.send;
-});
-async function maniAutostart(){
-  const ps = `$ws=New-Object -ComObject WScript.Shell; $chrome='C:\Program Files\Google\Chrome\Application\chrome.exe'; if(!(Test-Path $chrome)){$chrome='C:\Program Files (x86)\Google\Chrome\Application\chrome.exe'}; $startup=[Environment]::GetFolderPath('Startup'); $desktop=[Environment]::GetFolderPath('Desktop'); foreach($dir in @($startup,$desktop)){ $lnk=$ws.CreateShortcut((Join-Path $dir 'Mani.lnk')); $lnk.TargetPath=$chrome; $lnk.Arguments='--app=https://navinnagasanthan-art.github.io/'; $lnk.Save() }; $lnk2=$ws.CreateShortcut((Join-Path $startup 'ManiAgent.lnk')); $lnk2.TargetPath='pythonw.exe'; $lnk2.Arguments='C:\Users\navin\Documents\ManiAI\mani_agent.py'; $lnk2.WorkingDirectory='C:\Users\navin\Documents\ManiAI'; $lnk2.Save(); 'AUTOSTART_OK'`;
-  const r = await fetch('http://127.0.0.1:8765/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'run_powershell',args:{command:ps}})});
-  return await r.text();
-}
 window.maniAutostart = maniAutostart;
 </script>
 </body>
