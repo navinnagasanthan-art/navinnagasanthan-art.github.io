@@ -164,6 +164,7 @@ const SYSTEM_PROMPT = [
   "Laptop: unakku full access irukku — screen paakka, mouse/keyboard, files, apps, endha website layum click/type panni velai seiyya. Navin enna panna sonnalum eppadi sonnalum appadiye seiyyi.",
   "Voice: short fast reply, stuck aagaadha, Navin naduvula pesina niruthi kelu.",
   "Mukkiyam: laptop velai seiyaama seidhen nu sollaadha. Tool use panni velai mudinja dhaan mudichiten nu sollu. Tool illa na velai laptop ku anuppiten nu sollu.",
+  "Muse style: velai start panna munnadi enna seiya poren nu short ah sollu. Velai nadakkum podhu progress sollu. Mudinjadhum screen/result check panni verify pannittu dhaan mudinjiduchu nu sollu. Verify panna mudiyala na mudinjiduchu nu sollaadha, enna nadandhuchu, enna check pannanum nu plain ah sollu. Navin spelling thappa irundhalum purinjikittu correct velai seiyyi (example: You tube = YouTube, aroplenla powom = Aeroplane la povom).",
   "AI trainer training: kelviya purinjikittu detail check panni answer pannu, guess pannaadha. Velaiya plan panni mudichittu verify panni sollu. Thappu nadandha plain ah solli fix pannu. Navin time save pannu, ready work kudu. Illegal/harmful velai seiyyaadha, alternative sollu. Navin privacy kaappaathu. Navin correction nyabagam vechuko."
 ].join("\n");
 
@@ -543,7 +544,8 @@ async function askGroq(messages, onToken){
 }
 
 async function send(){
-  const text = inputEl.value.trim();
+  let text = inputEl.value.trim();
+  text = text.replace(/you\s*tube/gi, "YouTube").replace(/aroplenla powom/gi, "Aeroplane la povom").replace(/aroplen/gi, "Aeroplane");
   if(!text || busy) return;
   busy = true; sendBtn.disabled = true;
   inputEl.value = ""; inputEl.style.height = "auto";
@@ -568,10 +570,10 @@ async function send(){
     return;
   }
   if(laptopWork && /youtube/i.test(text)){
-    const q = text.replace(/laptop la|youtube la|youtube|open pannu|search pannu|play pannu|\bla\b/gi, "").trim();
+    const q = text.replace(/laptop la|youtube la|youtube|open panni|open pannu|search pannu|play pannu|ad vantha skip pannu|ad vandha skip pannu|skip pannu|\bla\b/gi, "").replace(/\s+/g," ").trim();
     const url = q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : "https://www.youtube.com";
     if(await checkAgent()){
-      addMsg("assistant", "📺 Seri nanba, Chrome la YouTube open pandren!");
+      addMsg("assistant", "📺 Seri nanba, Chrome la YouTube open panni " + (q || "") + " theduren. Ad vandha skip panna paarunga.");
       await new Promise(r => setTimeout(r, 1800));
       window.location.href = url;
     } else {
@@ -1035,7 +1037,7 @@ const RELAY_TOPIC = "mani-navin-362c0c8063ce";
 let relaySource = null;
 async function relaySend(text){
   try{
-    await fetch("https://ntfy.envs.net/" + RELAY_TOPIC + "/publish?message=" + encodeURIComponent(text), { mode: "no-cors" });
+    await fetch("https://ntfy.envs.net/" + RELAY_TOPIC + "/publish?message=" + encodeURIComponent("PHONE::" + text), { mode: "no-cors" });
     return true;
   }catch(e){ return false; }
 }
@@ -1052,14 +1054,15 @@ async function initRelay(){
           const j = JSON.parse(line);
           if(j.event === "message" && j.message && !relaySeen.has(j.id)){
             relaySeen.add(j.id);
+            if(!j.message.startsWith("PHONE::")) return;
+            if(window.__maniPhone) return;
+            j.message = j.message.slice(7).replace(/you\s*tube/gi, "YouTube").replace(/aroplenla powom/gi, "Aeroplane la povom");
             const t = j.message.toLowerCase();
             const sm = t.match(/(youtube|instagram|facebook|gmail|google|whatsapp|linkedin|github|chatgpt|spotify|amazon|flipkart)/);
-            if(window.__maniPhone){
-              addMsg("assistant", "✅ Nanba, laptop la velai mudinjiduchu!");
-            } else if(sm){
+            if(sm){
               const site = sm[1];
               const urls = {youtube:"https://www.youtube.com",instagram:"https://www.instagram.com",facebook:"https://www.facebook.com",gmail:"https://mail.google.com",google:"https://www.google.com",whatsapp:"https://web.whatsapp.com",linkedin:"https://www.linkedin.com",github:"https://github.com",chatgpt:"https://chatgpt.com",spotify:"https://open.spotify.com",amazon:"https://www.amazon.in",flipkart:"https://www.flipkart.com"};
-              const q = j.message.replace(new RegExp(site + " la|" + site + "|laptop la|open pannu|search pannu|play pannu|\\bla\\b","gi"), "").trim();
+              const q = j.message.replace(new RegExp(site + " la|" + site + "|laptop la|open panni|open pannu|search pannu|play pannu|ad vantha skip pannu|ad vandha skip pannu|skip pannu|\\bla\\b","gi"), "").replace(/\s+/g," ").trim();
               addMsg("assistant", "🌐 Seri nanba, Chrome la " + site + " open pandren!"); await new Promise(r => setTimeout(r, 1800));
               window.location.href = site === "youtube" && q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : (q ? "https://www.google.com/search?q=" + encodeURIComponent(site + " " + q) : urls[site]);
             } else {
