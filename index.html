@@ -551,7 +551,7 @@ async function send(){
   history.push({ role: "user", content: text });
   const laptopWork = /(youtube|open pannu|screen|play pannu|skip pannu|laptop|file|app open|volume|lock pannu|type pannu|click pannu)/i.test(text);
   if(laptopWork && !(await checkAgent())){
-    const ok = await relaySend(text);
+    window.__maniPhone = true; const ok = await relaySend(text);
     const b = addMsg("assistant", ok
       ? "📲 Nanba, indha velaiya laptop Mani ku anuppiten. Laptop la Mani open la irundha ippo seiyuvaan."
       : "Nanba, laptop ku anuppa mudiyala. Laptop la Mani open panni paarunga.");
@@ -1008,27 +1008,33 @@ async function relaySend(text){
     return true;
   }catch(e){ return false; }
 }
+let relaySeen = new Set();
+let relaySince = Math.floor(Date.now()/1000);
 async function initRelay(){
-  {
-    // Laptop Mani: phone instructions kekkum
-    relaySource = new EventSource("https://ntfy.sh/" + RELAY_TOPIC + "/sse");
-    relaySource.onmessage = (e) => {
-      try{
-        const j = JSON.parse(e.data);
-        if(j.event === "message" && j.message){
-          const t = j.message.toLowerCase();
-          if(t.includes("youtube")){
-            const q = j.message.replace(/laptop la|youtube|open pannu|play pannu/gi, "").trim();
-            window.location.href = q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : "https://www.youtube.com";
-            addMsg("assistant", "📺 YouTube open panniten nanba!");
-          } else {
-            inputEl.value = j.message;
-            send();
+  setInterval(async () => {
+    try{
+      const r = await fetch("https://ntfy.sh/" + RELAY_TOPIC + "/json?poll=1&since=" + relaySince);
+      const txt = await r.text();
+      txt.trim().split("\n").forEach(line => {
+        if(!line) return;
+        try{
+          const j = JSON.parse(line);
+          if(j.event === "message" && j.message && !relaySeen.has(j.id)){
+            relaySeen.add(j.id);
+            const t = j.message.toLowerCase();
+            if(t.includes("youtube")){
+              const q = j.message.replace(/laptop la|youtube|open pannu|play pannu/gi, "").trim();
+              addMsg("assistant", "📺 YouTube open pandren nanba!");
+              window.location.href = q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : "https://www.youtube.com";
+            } else if(!window.__maniPhone){
+              inputEl.value = j.message;
+              send();
+            }
           }
-        }
-      }catch(err){}
-    };
-  }
+        }catch(e){}
+      });
+    }catch(e){}
+  }, 3000);
 }
 initRelay();
 
