@@ -1004,7 +1004,7 @@ const RELAY_TOPIC = "mani-navin-362c0c8063ce";
 let relaySource = null;
 async function relaySend(text){
   try{
-    await fetch("https://ntfy.sh/" + RELAY_TOPIC, { method: "POST", body: text });
+    await fetch("https://ntfy.sh/" + RELAY_TOPIC + "/publish?message=" + encodeURIComponent(text), { mode: "no-cors" });
     return true;
   }catch(e){ return false; }
 }
