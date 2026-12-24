@@ -1167,5 +1167,34 @@ checkOllama();
 setInterval(checkOllama, 30000);
 inputEl.focus();
 </script>
+
+<script>
+// Hey Mani wake word — laptop la Mani app open la irundha eppaume kekkum
+(function(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR) return;
+  let rec;
+  function start(){
+    try{
+      rec = new SR(); rec.continuous=true; rec.interimResults=true; rec.lang='en-IN';
+      rec.onresult = e=>{
+        const t = Array.from(e.results).map(r=>r[0].transcript).join(' ').toLowerCase();
+        if(/hey mani|hai mani|hei mani/.test(t)){
+          window.focus();
+          document.title = '🪔 Mani — Sollunga nanba!';
+          try{ const u=new SpeechSynthesisUtterance('Sollunga nanba'); u.lang='ta-IN'; speechSynthesis.speak(u);}catch(_){}
+          const inp=document.querySelector('textarea,input[type=text]');
+          if(inp) inp.focus();
+        }
+      };
+      rec.onend = ()=> setTimeout(start, 1000);
+      rec.onerror = ()=> setTimeout(start, 3000);
+      rec.start();
+    }catch(_){ setTimeout(start, 5000); }
+  }
+  document.addEventListener('click', ()=>{ if(!rec) start(); }, {once:true});
+  start();
+})();
+</script>
 </body>
 </html>
