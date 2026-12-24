@@ -554,7 +554,8 @@ async function send(){
     const q = text.replace(/laptop la|youtube|open pannu|play pannu/gi, "").trim();
     const url = q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : "https://www.youtube.com";
     if(await checkAgent()){
-      addMsg("assistant", "📺 Nanba, laptop la YouTube open pandren!");
+      addMsg("assistant", "📺 Seri nanba, Chrome la YouTube open pandren!");
+      await new Promise(r => setTimeout(r, 1800));
       window.location.href = url;
     } else {
       window.__maniPhone = true; await relaySend(text);
@@ -1028,7 +1029,7 @@ async function initRelay(){
     try{
       const r = await fetch("https://ntfy.sh/" + RELAY_TOPIC + "/json?poll=1&since=" + relaySince);
       const txt = await r.text();
-      txt.trim().split("\n").forEach(line => {
+      txt.trim().split("\n").forEach(async line => {
         if(!line) return;
         try{
           const j = JSON.parse(line);
@@ -1037,7 +1038,7 @@ async function initRelay(){
             const t = j.message.toLowerCase();
             if(t.includes("youtube")){
               const q = j.message.replace(/laptop la|youtube|open pannu|play pannu/gi, "").trim();
-              addMsg("assistant", "📺 YouTube open pandren nanba!");
+              addMsg("assistant", "📺 Seri nanba, Chrome la YouTube open pandren!"); await new Promise(r => setTimeout(r, 1800));
               window.location.href = q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : "https://www.youtube.com";
             } else if(!window.__maniPhone){
               inputEl.value = j.message;
