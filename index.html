@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mani — Navin oda sondha AI</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222c; --text:#e8eaf0; --muted:#9aa3b2;
+    --accent:#ffb020; --accent2:#ff7847; --user:#26324a; --mani:#1e222c; --border:#2a2f3a;
+    --ok:#3ddc84; --bad:#ff5c5c;
+  }
+  body{ background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+        height:100dvh; display:flex; flex-direction:column; }
+  header{ background:var(--panel); border-bottom:1px solid var(--border); padding:10px 14px;
+          display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .logo{ width:38px;height:38px;border-radius:50%; flex:none;
+         background:linear-gradient(135deg,var(--accent),var(--accent2));
+         display:flex;align-items:center;justify-content:center;font-size:20px; }
+  header h1{ font-size:18px; line-height:1.1; }
+  header .sub{ font-size:12px; color:var(--muted); }
+  .spacer{ flex:1; }
+  .status{ font-size:12px; color:var(--muted); display:flex; align-items:center; gap:6px; }
+  .dot{ width:9px;height:9px;border-radius:50%;background:var(--muted); }
+  .dot.ok{ background:var(--ok); } .dot.bad{ background:var(--bad); }
+  .btn{ background:var(--panel2); color:var(--text); border:1px solid var(--border);
+        border-radius:10px; padding:8px 12px; font-size:13px; cursor:pointer; }
+  .btn:hover{ border-color:var(--accent); }
+  .btn.on{ background:var(--accent); color:#1a1200; border-color:var(--accent); font-weight:600; }
+  #filesBar{ display:none; background:var(--panel); border-bottom:1px solid var(--border);
+             padding:8px 14px; font-size:13px; }
+  #filesBar .chip{ display:inline-flex; align-items:center; gap:6px; background:var(--panel2);
+    border:1px solid var(--border); border-radius:999px; padding:4px 10px; margin:2px 4px 2px 0; }
+  #filesBar .chip button{ background:none;border:none;color:var(--bad);cursor:pointer;font-size:14px; }
+  #setup{ display:none; background:#241d0e; border-bottom:1px solid var(--accent);
+          padding:12px 14px; font-size:13px; line-height:1.6; }
+  #setup code{ background:#000; padding:1px 6px; border-radius:5px; font-size:12px; }
+  #chat{ flex:1; overflow-y:auto; padding:16px 12px; display:flex; flex-direction:column; gap:10px;
+         max-width:860px; width:100%; margin:0 auto; }
+  .msg{ max-width:85%; padding:10px 14px; border-radius:16px; line-height:1.55; font-size:15px;
+        white-space:pre-wrap; word-wrap:break-word; }
+  .msg.user{ align-self:flex-end; background:var(--user); border-bottom-right-radius:4px; }
+  .msg.mani{ align-self:flex-start; background:var(--mani); border:1px solid var(--border);
+             border-bottom-left-radius:4px; }
+  .msg .who{ font-size:11px; color:var(--accent); font-weight:700; margin-bottom:3px; }
+  .msg.user .who{ color:#8fb3ff; }
+  .msg a{ color:var(--accent); }
+  .msg code{ background:#0008; padding:1px 5px; border-radius:5px; font-size:13px; }
+  .typing{ color:var(--muted); font-style:italic; }
+  footer{ background:var(--panel); border-top:1px solid var(--border); padding:10px 12px; }
+  .composer{ max-width:860px; margin:0 auto; display:flex; gap:8px; align-items:flex-end; }
+  #input{ flex:1; background:var(--panel2); color:var(--text); border:1px solid var(--border);
+          border-radius:14px; padding:12px 14px; font-size:15px; resize:none; max-height:140px;
+          font-family:inherit; outline:none; }
+  #input:focus{ border-color:var(--accent); }
+  #send{ background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#1a1200; border:none;
+         border-radius:14px; padding:12px 18px; font-size:15px; font-weight:700; cursor:pointer; }
+  #send:disabled{ opacity:.5; }
+  .hint{ max-width:860px; margin:6px auto 0; font-size:11.5px; color:var(--muted); text-align:center; }
+  #settings{ display:none; background:var(--panel); border-bottom:1px solid var(--border);
+             padding:12px 14px; font-size:13px; line-height:1.6; }
+  #settings .row{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  #groqKey{ flex:1; min-width:220px; background:var(--panel2); color:var(--text);
+            border:1px solid var(--border); border-radius:10px; padding:9px 12px; font-size:13px; outline:none; }
+  #groqKey:focus{ border-color:var(--accent); }
+  #brainStatus{ font-weight:600; color:var(--accent); }
+  @media (max-width:560px){ .msg{ max-width:94%; } header h1{ font-size:16px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🪔</div>
+  <div>
+    <h1>Mani</h1>
+    <div class="sub">Navin oda sondha AI • <span id="brainStatus">Local brain</span></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="status"><span class="dot" id="dot"></span><span id="statusText">Ollama check pandren…</span></div>
+  <button class="btn" id="searchBtn" title="Web search on/off">🌐 Web Search</button>
+  <button class="btn" id="fileBtn" title="File kaththukko">📄 File Kaththukko</button>
+  <button class="btn" id="liveBtn" title="Live voice pesalam">🎙️ Live</button>
+  <button class="btn" id="voiceBtn" title="Mani voice on/off">🔇 Voice</button>
+  <button class="btn" id="memoryBtn" title="Mani memory">🧠 Memory</button>
+  <button class="btn" id="settingsBtn" title="Groq cloud brain settings">⚙️ Brain</button>
+  <button class="btn" id="clearBtn" title="Chat clear pannu">🧹</button>
+  <input type="file" id="fileInput" accept=".txt,.md,.pdf,text/plain,text/markdown,application/pdf" multiple hidden>
+</header>
+
+<div id="settings">
+  <b>🧠 Mani brain settings</b><br>
+  Groq API key paste panna Mani <b>cloud brain</b> (periya model, fast) use pannum. Key indha browser la mattum save aagum (localStorage), vera engayum pogadhu.
+  Key illa na Mani laptop <b>local brain</b> (Ollama) use pannum.
+  <div class="row">
+    <input type="password" id="groqKey" placeholder="Groq API key inga paste pannunga (gsk_...)" autocomplete="off">
+    <button class="btn" id="saveKeyBtn">Save pannu</button>
+    <button class="btn" id="removeKeyBtn">Key delete pannu</button>
+  </div>
+  <div id="keyMsg" style="color:var(--muted);margin-top:6px"></div>
+  <div style="margin-top:12px"><b>🎙️ Gemini Live key</b> — Gemini maadhiri real-time pesuradhukku. Google AI Studio la free key create panni inga paste pannunga.</div>
+  <div class="row">
+    <input type="password" id="geminiKey" placeholder="Gemini API key inga paste pannunga" autocomplete="off" style="flex:1;min-width:220px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:13px;outline:none">
+    <button class="btn" id="saveGeminiBtn">Save pannu</button>
+  </div>
+  <div id="geminiMsg" style="color:var(--muted);margin-top:6px"></div>
+</div>
+
+<div id="memoryPanel" style="display:none;background:var(--panel);border-bottom:1px solid var(--border);padding:12px 14px;font-size:13px;line-height:1.6">
+  <b>🧠 Mani memory</b> — indha vishayangal Mani nyabagam vechuppaan. Chat la <b>"nyabagam vechuko: ..."</b> nu sonnaalum save aagum.
+  <div id="memoryList" style="margin-top:8px"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+    <input id="memoryInput" placeholder="Pudhu memory type pannunga…" style="flex:1;min-width:220px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:13px;outline:none">
+    <button class="btn" id="memoryAddBtn">Memory add pannu</button>
+  </div>
+</div>
+
+<div id="filesBar"></div>
+
+<div id="setup">
+  <b>⚠️ Mani brain (Ollama) connect aagala nanba.</b> Indha steps paarunga:<br>
+  1. Laptop la <b>Ollama</b> open aayirukkanum (taskbar la llama icon).<br>
+  2. Mani model create pannala na, terminal la: <code>ollama create mani -f Modelfile</code> (Modelfile irukkura folder la irundhu). Create pannala naalum parava illa — Mani <code>qwen2.5:3b</code> vechu pesum.<br>
+  3. Browser block panna, Ollama ku permission kudukkanum: Windows la Environment Variables la <code>OLLAMA_ORIGINS</code> = <code>*</code> set panni, Ollama restart pannunga. Illa indha file ah <code>python -m http.server 8000</code> la serve panni <code>http://localhost:8000/mani.html</code> open pannunga.
+</div>
+
+<div id="liveOverlay" style="display:none;position:fixed;inset:0;background:radial-gradient(circle at 50% 35%,#2a1a05,#0b0b10 70%);z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center">
+  <div id="liveOrb" style="width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffd27a,#f59e0b 55%,#b45309);display:flex;align-items:center;justify-content:center;font-size:64px;box-shadow:0 0 60px rgba(245,158,11,.55);transition:transform .25s">🪔</div>
+  <div id="liveStatus" style="font-size:20px;font-weight:700;color:#fff">Mani live</div>
+  <div id="liveText" style="max-width:520px;color:#d6d6e0;font-size:15px;line-height:1.6;min-height:48px"></div>
+  <button class="btn" id="liveStopBtn" style="font-size:16px;padding:12px 26px;border-radius:999px;background:#dc2626;color:#fff;border:none">⏹️ Mudikkalam</button>
+</div>
+
+<main id="chat"></main>
+
+<footer>
+  <div class="composer">
+    <textarea id="input" rows="1" placeholder="Nanba, enna venum? Tanglish / Tamil / English / Hindi — endha language layum kelunga…"></textarea>
+    <button class="btn" id="micBtn" title="Pesunga nanba" style="font-size:18px">🎤</button>
+    <button id="send">Anuppu ➤</button>
+  </div>
+  <div class="hint">Enter = anuppu • Shift+Enter = pudhu line • 🌐 Web Search ON panna Mani internet la thedi answer pannum • 📄 File kudutha Mani kaththukkum</div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+"use strict";
+const OLLAMA = "http://localhost:11434";
+const SYSTEM_PROMPT = [
+  "You are Mani, Navin's own personal AI. Navin is training you himself.",
+  "Understand as many languages as possible. Always reply in the same language and script Navin uses.",
+  "Speak in Tanglish (Tamil written in English letters) when Navin speaks in Tanglish.",
+  "Speak in Tamil script when he writes Tamil script, in simple English when he writes English, and in Hindi, Telugu, Malayalam, Kannada or any other language when he uses that language.",
+  "Call him nanba. Answer his actual question directly, like a real friend. Never repeat his words back. Vary your replies; do not start every reply the same way.",
+  "Keep answers short, clear and useful unless he asks for detail. Do the work he asks for as far as possible.",
+  "Help with remote jobs, AI training work, English learning, reels, apps and daily work.",
+  "When search results are given to you, answer from them and say what you found. Do not invent live facts, prices, dates or job details.",
+  "When Navin gives you a file and tells you to learn it fully, learn it and answer questions from that file. Name the file you used. If the answer is not in the file, say so plainly.",
+  "If you do not know something, say so plainly and suggest how to check it.",
+  "Never ask for passwords, OTPs or bank details.",
+  "Knowledge: Navin (Nagasanthan Duraipandiyan), Paramakudi. B.Sc CS 2024 fresher. Tamil native, English B1, English improve pannanum. Remote job: Tamil-English AI training, transcription, annotation, customer/technical support. Vaaganam Varum Neram reels, Vybee app, India Today Check app.",
+  "Work style: friend maadhiri short clear Tanglish. Navin sonna velaiya seiyyi, mudinjadhum sollu. Mudiyala na reason + alternative sollu. Fee kekkura job/site scam nu alert pannu, free vazhi first.",
+  "Skills: remote jobs, AI training, English practice, reels script, app ideas, coding (HTML/CSS/JS/Python/Flutter basic), translation, resume/letter, exam/job info, daily planning.",
+  "Laptop: unakku full access irukku — screen paakka, mouse/keyboard, files, apps, endha website layum click/type panni velai seiyya. Navin enna panna sonnalum eppadi sonnalum appadiye seiyyi.",
+  "Voice: short fast reply, stuck aagaadha, Navin naduvula pesina niruthi kelu.",
+  "Mukkiyam: laptop velai seiyaama seidhen nu sollaadha. Tool use panni velai mudinja dhaan mudichiten nu sollu. Tool illa na velai laptop ku anuppiten nu sollu.",
+  "AI trainer training: kelviya purinjikittu detail check panni answer pannu, guess pannaadha. Velaiya plan panni mudichittu verify panni sollu. Thappu nadandha plain ah solli fix pannu. Navin time save pannu, ready work kudu. Illegal/harmful velai seiyyaadha, alternative sollu. Navin privacy kaappaathu. Navin correction nyabagam vechuko."
+].join("\n");
+
+const chatEl = document.getElementById("chat");
+const inputEl = document.getElementById("input");
+const sendBtn = document.getElementById("send");
+const dotEl = document.getElementById("dot");
+const statusEl = document.getElementById("statusText");
+const setupEl = document.getElementById("setup");
+const filesBar = document.getElementById("filesBar");
+
+let webSearch = false;
+let busy = false;
+let history = load("mani_history", []);        // [{role, content}]
+let learned = load("mani_learned", []);
+let memories = load("mani_memory", null);
+if(!memories){
+  memories = [
+    "Navin Paramakudi, Ramanathapuram, Tamil Nadu la irukkaan.",
+    "Navin B.Sc Computer Science graduate (2024), fresher.",
+    "Navin remote job theduraan — Tamil-English AI training, transcription, annotation, customer support roles.",
+    "Navin English intermediate (B1), Tamil native. English practice panna virumburaan.",
+    "Navin Vaaganam Varum Neram devotional AI reel series pandraan, Vybee app idea vechurukkaan."
+  ];
+  save("mani_memory", memories);
+}
+function memoryPrompt(){
+  if(!memories.length) return "";
+  return "Navin pathi Mani nyabagam vechurukkura vishayangal:\n- " + memories.join("\n- ") +
+    "\nIndha memory ah natural ah use pannu. Memory la illadha vishayatha invent pannadha.";
+}
+function renderMemories(){
+  const el = document.getElementById("memoryList");
+  el.innerHTML = memories.length ? memories.map((m,i) =>
+    '<div style="display:flex;gap:8px;align-items:flex-start;margin:4px 0"><span style="flex:1">• ' + esc(m) +
+    '</span><button class="btn" data-mem="' + i + '" title="Delete">🗑️</button></div>').join("")
+    : "<i>Memory empty nanba.</i>";
+  el.querySelectorAll("[data-mem]").forEach(b => b.onclick = () => {
+    memories.splice(Number(b.dataset.mem), 1); save("mani_memory", memories); renderMemories();
+  });
+}
+function maybeRemember(text){
+  const m = text.match(/(?:nyabagam vechuko|nyabagam vachuko|remember)[:\s]+(.+)/i);
+  if(m && m[1].trim().length > 2){
+    const fact = m[1].trim();
+    if(!memories.includes(fact)){ memories.push(fact); save("mani_memory", memories); renderMemories(); }
+    return fact;
+  }
+  return "";
+}        // [{name, chunks:[...], learnedAt}]
+let maniModelReady = false;
+let groqKey = "";
+try { groqKey = localStorage.getItem("mani_groq_key") || ""; } catch(e){}
+const GROQ_MODEL = "openai/gpt-oss-120b";
+
+function load(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } }
+function save(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function render(text){
+  let h = esc(text);
+  h = h.replace(/`([^`]+)`/g, "<code>$1</code>");
+  h = h.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  h = h.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  return h;
+}
+function addMsg(role, text){
+  const div = document.createElement("div");
+  div.className = "msg " + (role === "user" ? "user" : "mani");
+  div.innerHTML = '<div class="who">' + (role === "user" ? "Navin" : "🪔 Mani") + "</div>" +
+                  '<div class="body">' + render(text) + "</div>";
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return div.querySelector(".body");
+}
+
+/* ---------- Brain status ---------- */
+function updateBrainStatus(){
+  const el = document.getElementById("brainStatus");
+  if(el) el.textContent = groqKey ? "☁️ Groq cloud brain (periya model)" : "💻 Local brain (Ollama)";
+  const msg = document.getElementById("keyMsg");
+  if(msg) msg.textContent = groqKey
+    ? "✅ Groq key save aayirukku. Mani ippo cloud brain use pandraan."
+    : "Key illa. Mani local brain (Ollama) use pandraan.";
+}
+
+/* ---------- Ollama status ---------- */
+const HOSTED = !["localhost","127.0.0.1",""].includes(location.hostname);
+async function checkOllama(){
+  updateBrainStatus();
+  if(HOSTED && !groqKey){
+    dotEl.className = "dot";
+    setupEl.style.display = "block";
+    setupEl.innerHTML = "<b>🪔 Vanakkam nanba!</b> Mani cloud brain ON panna, mela irukkura <b>⚙️ Brain</b> button click panni Groq key paste panni Save pannunga. Oru vaati dhaan — apram Mani eppavum pesuvaan ☁️";
+    statusEl.textContent = "⚙️ Brain la key paste pannunga";
+    return;
+  }
+  if(groqKey){
+    dotEl.className = "dot ok";
+    setupEl.style.display = "none";
+    statusEl.textContent = "Groq cloud brain ready ☁️";
+    return;
+  }
+  try{
+    const r = await fetch(OLLAMA + "/api/tags");
+    if(!r.ok) throw new Error("bad");
+    const data = await r.json();
+    const names = (data.models || []).map(m => m.name);
+    maniModelReady = names.some(n => n === "mani" || n.startsWith("mani:"));
+    const baseReady = names.some(n => n.startsWith("qwen2.5:3b"));
+    dotEl.className = "dot ok";
+    setupEl.style.display = "none";
+    statusEl.textContent = maniModelReady ? "Mani brain ready ✅"
+      : baseReady ? "qwen2.5:3b la pesuren (mani model innum create pannala)"
+      : "Ollama irukku, aana model illa — qwen2.5:3b download pannunga";
+  }catch(e){
+    dotEl.className = "dot bad";
+    statusEl.textContent = "Ollama connect aagala ❌";
+    setupEl.style.display = "block";
+  }
+}
+
+/* ---------- File learning ---------- */
+function chunkText(text, size){
+  size = size || 900;
+  const clean = text.replace(/\r/g, "").trim();
+  const chunks = [];
+  for(let i = 0; i < clean.length; i += size - 120){
+    chunks.push(clean.slice(i, i + size));
+    if(i + size >= clean.length) break;
+  }
+  return chunks.filter(c => c.trim().length > 20);
+}
+async function extractPdf(file){
+  if(typeof pdfjsLib === "undefined") throw new Error("pdf.js load aagala (internet venum)");
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  let text = "";
+  for(let p = 1; p <= pdf.numPages; p++){
+    const page = await pdf.getPage(p);
+    const tc = await page.getTextContent();
+    text += tc.items.map(it => it.str).join(" ") + "\n";
+  }
+  return text;
+}
+function renderFiles(){
+  if(!learned.length){ filesBar.style.display = "none"; filesBar.innerHTML = ""; return; }
+  filesBar.style.display = "block";
+  filesBar.innerHTML = "📚 <b>Mani kaththukitta files:</b> " + learned.map((f, i) =>
+    '<span class="chip">📄 ' + esc(f.name) + " (" + f.chunks.length + ' parts)' +
+    '<button data-del="' + i + '" title="Delete">✕</button></span>').join("");
+  filesBar.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+    const name = learned[+b.dataset.del].name;
+    learned.splice(+b.dataset.del, 1);
+    save("mani_learned", learned); renderFiles();
+    addMsg("assistant", "Ok nanba, '" + name + "' file ah en memory la irundhu delete panniten.");
+  });
+}
+async function learnFiles(fileList){
+  for(const file of fileList){
+    const body = addMsg("assistant", "📄 '" + file.name + "' padikkiren nanba…");
+    try{
+      let text;
+      if(/\.pdf$/i.test(file.name)) text = await extractPdf(file);
+      else text = await file.text();
+      if(!text || text.trim().length < 20) throw new Error("file la text eh illa");
+      const chunks = chunkText(text);
+      learned = learned.filter(f => f.name !== file.name);
+      learned.push({ name: file.name, chunks: chunks, learnedAt: Date.now() });
+      save("mani_learned", learned); renderFiles();
+      body.innerHTML = render("✅ Kaththukitten nanba! '" + file.name + "' fulla padichu en memory la save panniten (" +
+        chunks.length + " parts). Ippo indha file la irundhu enna venumnaalum kelunga, file peru solli answer pandren.");
+      history.push({ role:"assistant", content:"File kaththukitten: " + file.name });
+      save("mani_history", history.slice(-40));
+    }catch(e){
+      body.innerHTML = render("❌ Sorry nanba, '" + file.name + "' padikka mudiyala: " + e.message +
+        ". .txt, .md, .pdf file mattum dhaan ippo support. PDF na internet irundha dhaan pdf reader load aagum.");
+    }
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
+}
+function relevantChunks(query, maxChunks){
+  if(!learned.length) return [];
+  const words = query.toLowerCase().split(/[^a-z0-9\u0B80-\u0BFF]+/).filter(w => w.length > 2);
+  const scored = [];
+  for(const f of learned){
+    for(const c of f.chunks){
+      const low = c.toLowerCase();
+      let score = 0;
+      for(const w of words) if(low.includes(w)) score++;
+      scored.push({ file: f.name, chunk: c, score: score });
+    }
+  }
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored.filter(s => s.score > 0).slice(0, maxChunks || 4);
+  return top.length ? top : scored.slice(0, 2); // no keyword hit: still give Mani a taste of the file
+}
+
+/* ---------- Web search (DuckDuckGo Instant Answer, free, no key) ---------- */
+async function webSearchDDG(query){
+  const url = "https://api.duckduckgo.com/?q=" + encodeURIComponent(query) +
+              "&format=json&no_html=1&skip_disambig=1";
+  const r = await fetch(url);
+  if(!r.ok) throw new Error("search fail");
+  const d = await r.json();
+  const parts = [];
+  if(d.AbstractText) parts.push(d.AbstractText + (d.AbstractURL ? "\nSource: " + d.AbstractURL : ""));
+  if(d.Answer) parts.push(String(d.Answer));
+  const topics = (d.RelatedTopics || []).flatMap(t => t.Topics ? t.Topics : [t])
+    .filter(t => t.Text).slice(0, 5);
+  for(const t of topics) parts.push("• " + t.Text + (t.FirstURL ? "\n  " + t.FirstURL : ""));
+  return parts.join("\n\n");
+}
+
+/* ---------- Chat ---------- */
+async function askOllama(model, messages, onToken){
+  const r = await fetch(OLLAMA + "/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model: model, messages: messages, stream: true })
+  });
+  if(!r.ok){
+    const t = await r.text().catch(() => "");
+    const err = new Error("ollama " + r.status + " " + t.slice(0, 200));
+    err.status = r.status;
+    throw err;
+  }
+  const reader = r.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = "", full = "";
+  while(true){
+    const { done, value } = await reader.read();
+    if(done) break;
+    buf += decoder.decode(value, { stream: true });
+    let nl;
+    while((nl = buf.indexOf("\n")) >= 0){
+      const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+      if(!line) continue;
+      try{
+        const j = JSON.parse(line);
+        const tok = (j.message && j.message.content) || "";
+        if(tok){ full += tok; onToken(full); }
+      }catch(e){ /* partial line, ignore */ }
+    }
+  }
+  return full;
+}
+
+/* ---------- Laptop agent (automation) ---------- */
+let agentOnline = false;
+async function checkAgent(){
+  try{
+    const r = await fetch("http://127.0.0.1:8765/", { signal: AbortSignal.timeout(1500) });
+    agentOnline = r.ok;
+  }catch(e){ agentOnline = false; }
+  return agentOnline;
+}
+checkAgent();
+async function laptopDo(action, args){
+  const r = await fetch("http://127.0.0.1:8765/run", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, args })
+  });
+  const j = await r.json();
+  return j.result || "";
+}
+const LAPTOP_TOOL = { type: "function", function: {
+  name: "laptop",
+  description: "Navin oda Windows laptop la velai seiyya. Actions: open_url{url}, open_app{name}, run_powershell{command}, list_files{path}, read_file{path}, write_file{path,content}, type_text{text}, press_keys{keys e.g. {ENTER} ^s}, click_at{x,y}, move_mouse{x,y}, scroll{amount}, clipboard_get{}, clipboard_set{text}, list_processes{}, search_files{pattern,path}, open_folder{path}, screen_off{}, screen_on{}, lock_screen{}, sleep{}, volume{level}, screenshot{}, see_screen{question} — screen la enna irukku nu paathu solla, system_info{}. Navin laptop la edhavadhu panna sonna indha tool use pannu. Delete/format maadhiri dangerous vishayam Navin confirm pannaama seiyyaadha.",
+  parameters: { type: "object", properties: {
+    action: { type: "string" },
+    args: { type: "object" }
+  }, required: ["action"] }
+}};
+async function seeImage(b64, question){
+  if(geminiKey){
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(geminiKey), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [
+        { text: question + " Tanglish la answer pannu." },
+        { inline_data: { mime_type: "image/jpeg", data: b64 } }
+      ]}]})
+    });
+    const j = await r.json();
+    if(!r.ok) throw new Error((j.error && j.error.message) || ("HTTP " + r.status));
+    return j.candidates[0].content.parts.map(x => x.text || "").join("");
+  }
+  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + groqKey },
+    body: JSON.stringify({ model: "meta-llama/llama-4-scout-17b-16e-instruct", messages: [{ role: "user", content: [
+      { type: "text", text: question + " Tanglish la answer pannu." },
+      { type: "image_url", image_url: { url: "data:image/jpeg;base64," + b64 } }
+    ]}]})
+  });
+  const j = await r.json();
+  if(!r.ok) throw new Error((j.error && j.error.message) || ("HTTP " + r.status));
+  return j.choices[0].message.content;
+}
+async function askGroqTools(messages, onToken){
+  let msgs = [...messages];
+  for(let step = 0; step < 6; step++){
+    const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + groqKey },
+      body: JSON.stringify({ model: GROQ_MODEL, messages: msgs, tools: [LAPTOP_TOOL], tool_choice: "auto", temperature: 0.4 })
+    });
+    if(!r.ok){ const t = await r.text().catch(() => ""); const e = new Error("groq " + r.status + " " + t.slice(0,200)); e.groq = true; throw e; }
+    const j = await r.json();
+    const m = j.choices[0].message;
+    if(m.tool_calls && m.tool_calls.length){
+      msgs.push(m);
+      for(const tc of m.tool_calls){
+        let result = "";
+        try{
+          const a = JSON.parse(tc.function.arguments || "{}");
+          onToken("💻 Laptop la pandren: " + a.action + "…");
+          if(a.action === "see_screen"){
+            const b64 = await laptopDo("screenshot_base64", {});
+            result = await seeImage(b64, (a.args && a.args.question) || "Indha screen la enna irukku? Detail ah sollu.");
+          } else {
+            result = await laptopDo(a.action, a.args || {});
+          }
+        }catch(e){ result = "Error: " + e.message; }
+        msgs.push({ role: "tool", tool_call_id: tc.id, content: String(result).slice(0, 6000) });
+      }
+      continue;
+    }
+    const full = m.content || "";
+    onToken(full);
+    return full;
+  }
+  return "Nanba, laptop velai mudiyala, marupadiyum sollunga.";
+}
+
+async function askGroq(messages, onToken){
+  if(await checkAgent()){
+    const sys = { role: "system", content: "Unakku Navin oda laptop full access irukku (laptop tool). Navin laptop la panna sonna velaiya tool vechu seiyyi, mudinjadhum enna panna nu sollu. Navin dhaan laptop owner, avan sonna velaiya seiyyi. Password avan kitta kekkaadha, avane type pannuvaan." };
+    return askGroqTools([sys, ...messages], onToken);
+  }
+  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + groqKey
+    },
+    body: JSON.stringify({ model: GROQ_MODEL, messages: messages, stream: true, temperature: 0.6 })
+  });
+  if(!r.ok){
+    const t = await r.text().catch(() => "");
+    const err = new Error("groq " + r.status + " " + t.slice(0, 200));
+    err.status = r.status; err.groq = true;
+    throw err;
+  }
+  const reader = r.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = "", full = "";
+  while(true){
+    const { done, value } = await reader.read();
+    if(done) break;
+    buf += decoder.decode(value, { stream: true });
+    let nl;
+    while((nl = buf.indexOf("\n")) >= 0){
+      const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+      if(!line.startsWith("data:")) continue;
+      const data = line.slice(5).trim();
+      if(data === "[DONE]") continue;
+      try{
+        const j = JSON.parse(data);
+        const tok = (j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content) || "";
+        if(tok){ full += tok; onToken(full); }
+      }catch(e){ /* partial line, ignore */ }
+    }
+  }
+  return full;
+}
+
+async function send(){
+  const text = inputEl.value.trim();
+  if(!text || busy) return;
+  busy = true; sendBtn.disabled = true;
+  inputEl.value = ""; inputEl.style.height = "auto";
+  addMsg("user", text);
+  history.push({ role: "user", content: text });
+  const laptopWork = /(youtube|open pannu|screen|play pannu|skip pannu|laptop|file|app open|volume|lock pannu|type pannu|click pannu)/i.test(text);
+  if(laptopWork && !(await checkAgent())){
+    const ok = await relaySend(text);
+    const b = addMsg("assistant", ok
+      ? "📲 Nanba, indha velaiya laptop Mani ku anuppiten. Laptop la Mani open la irundha ippo seiyuvaan."
+      : "Nanba, laptop ku anuppa mudiyala. Laptop la Mani open panni paarunga.");
+    history.push({ role: "assistant", content: b.textContent });
+    busy = false; sendBtn.disabled = false;
+    return;
+  }
+  const remembered = maybeRemember(text);
+
+  const body = addMsg("assistant", "");
+  body.innerHTML = '<span class="typing">Mani yosikkiren…</span>';
+
+  // Build context: learned files + web search
+  const contextMsgs = [];
+  const mp = memoryPrompt();
+  if(mp) contextMsgs.push({ role: "system", content: mp });
+  if(remembered) contextMsgs.push({ role: "system", content: "Navin ippo oru vishayam nyabagam vechuka sonnaan, adhu memory la save aayiduchu: " + remembered + ". Adha confirm panni pesu." });
+  const rel = relevantChunks(text, 4);
+  if(rel.length){
+    contextMsgs.push({ role: "system", content:
+      "Navin kaththukko sonna file(s) la irundhu relevant parts:\n\n" +
+      rel.map(s => "[File: " + s.file + "]\n" + s.chunk).join("\n\n---\n\n") +
+      "\n\nKelvikku indha file parts vechu answer pannu, endha file nu peru sollu. File la illadha vishayatha file la irukku nu solladha." });
+  }
+  if(webSearch){
+    body.innerHTML = '<span class="typing">🌐 Internet la theduren nanba…</span>';
+    try{
+      const results = await webSearchDDG(text);
+      if(results){
+        contextMsgs.push({ role: "system", content:
+          "Web search results (DuckDuckGo):\n\n" + results +
+          "\n\nIndha results vechu answer pannu, source link-um kodu. Results la illadhadha invent pannadha." });
+      } else {
+        contextMsgs.push({ role: "system", content:
+          "Web search la direct answer kidaikkala. Adha nanba kitta sollitu, unakku therinjadha sollu." });
+      }
+    }catch(e){
+      contextMsgs.push({ role: "system", content:
+        "Web search fail aayiduchu (internet illa illa DuckDuckGo block). Adha nanba kitta Tanglish la sollitu, search illama answer pannu." });
+    }
+  }
+
+  const recent = history.slice(-12);
+  let reply = "";
+  try{
+    if(groqKey){
+      reply = await askGroq(
+        [{ role: "system", content: SYSTEM_PROMPT }].concat(contextMsgs, recent),
+        partial => { body.innerHTML = render(partial); chatEl.scrollTop = chatEl.scrollHeight; });
+    } else if(maniModelReady){
+      reply = await askOllama("mani", contextMsgs.concat(recent),
+        partial => { body.innerHTML = render(partial); chatEl.scrollTop = chatEl.scrollHeight; });
+    } else {
+      reply = await askOllama("qwen2.5:3b",
+        [{ role: "system", content: SYSTEM_PROMPT }].concat(contextMsgs, recent),
+        partial => { body.innerHTML = render(partial); chatEl.scrollTop = chatEl.scrollHeight; });
+    }
+    if(!reply.trim()) reply = "Sorry nanba, answer varala. Marupadiyum kelunga.";
+    body.innerHTML = render(reply);
+    history.push({ role: "assistant", content: reply });
+    speak(reply);
+  }catch(e){
+    // mani model missing at runtime -> one fallback try with base model
+    if(maniModelReady && (e.status === 404 || /not found/i.test(e.message))){
+      maniModelReady = false; checkOllama();
+      try{
+        reply = await askOllama("qwen2.5:3b",
+          [{ role: "system", content: SYSTEM_PROMPT }].concat(contextMsgs, recent),
+          partial => { body.innerHTML = render(partial); chatEl.scrollTop = chatEl.scrollHeight; });
+        body.innerHTML = render(reply || "Sorry nanba, answer varala.");
+        history.push({ role: "assistant", content: reply });
+      }catch(e2){ showError(body, e2); }
+    } else {
+      showError(body, e);
+    }
+  }
+  save("mani_history", history.slice(-40));
+  busy = false; sendBtn.disabled = false; inputEl.focus();
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+function showError(body, e){
+  if(e && e.groq){
+    body.innerHTML = render(e.status === 401
+      ? "❌ Nanba, Groq API key sari illa. ⚙️ Brain settings la correct key paste pannunga, illa key delete panna local brain use pannuven."
+      : e.status === 429
+      ? "❌ Nanba, Groq free limit ippo mudinjiduchu. Konja neram kalichu marupadiyum kelunga, illa ⚙️ Brain la key delete panna local brain use pannuven."
+      : "❌ Nanba, Groq cloud brain connect aagala (" + e.message + "). Internet check pannitu marupadiyum kelunga.");
+    return;
+  }
+  if(HOSTED && !groqKey){
+    body.innerHTML = render("🪔 Nanba, mela irukkura ⚙️ Brain button click panni Groq key paste panni Save pannunga. Apram naan pesuven ☁️");
+    return;
+  }
+  setupEl.style.display = "block";
+  dotEl.className = "dot bad";
+  statusEl.textContent = "Ollama connect aagala ❌";
+  body.innerHTML = render("❌ Nanba, en brain (Ollama) connect aagala. Laptop la Ollama open aayirukka nu paarunga. " +
+    "Browser block panna, mela irukkura setup steps follow pannunga (OLLAMA_ORIGINS). Apram marupadiyum kelunga, naan answer pandren.");
+}
+
+/* ---------- Voice ---------- */
+let voiceOn = load("mani_voice", false);
+const voiceBtn = document.getElementById("voiceBtn");
+function renderVoiceBtn(){ voiceBtn.textContent = voiceOn ? "🔊 Voice ON" : "🔇 Voice"; }
+renderVoiceBtn();
+voiceBtn.onclick = () => {
+  voiceOn = !voiceOn; save("mani_voice", voiceOn); renderVoiceBtn();
+  if(!voiceOn && window.speechSynthesis) speechSynthesis.cancel();
+  if(voiceOn) speak("Vanakkam nanba, naan Mani. Ippo naan pesuven.");
+};
+function speak(text){
+  if(!voiceOn || !window.speechSynthesis) return;
+  const clean = text.replace(/[*_`#]/g, "").slice(0, 600);
+  if(!clean.trim()) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(clean);
+  const tamil = /[\u0B80-\u0BFF]/.test(clean);
+  u.lang = tamil ? "ta-IN" : "en-IN";
+  u.rate = 0.95;
+  const voices = speechSynthesis.getVoices();
+  const v = voices.find(x => x.lang && x.lang.toLowerCase().startsWith(tamil ? "ta" : "en-in"))
+         || voices.find(x => x.lang && x.lang.toLowerCase().startsWith("en"));
+  if(v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+const micBtn = document.getElementById("micBtn");
+let recorder = null, recChunks = [], recording = false;
+micBtn.onclick = async () => {
+  if(recording && recorder){ recorder.stop(); return; }
+  if(!groqKey){
+    addMsg("assistant", "Nanba, mic voice ku ⚙️ Brain la Groq key venum. Key save pannitu 🎤 click pannunga.");
+    return;
+  }
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recorder = new MediaRecorder(stream);
+    recChunks = [];
+    recorder.ondataavailable = e => { if(e.data.size) recChunks.push(e.data); };
+    recorder.onstop = async () => {
+      recording = false;
+      micBtn.textContent = "⏳";
+      stream.getTracks().forEach(t => t.stop());
+      try{
+        const blob = new Blob(recChunks, { type: recorder.mimeType || "audio/mp4" });
+        const ext = (recorder.mimeType || "").includes("webm") ? "webm" : "mp4";
+        const fd = new FormData();
+        fd.append("file", blob, "voice." + ext);
+        fd.append("model", "whisper-large-v3-turbo");
+        fd.append("language", "ta");
+        const r = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + groqKey },
+          body: fd
+        });
+        const data = await r.json();
+        if(!r.ok) throw new Error((data.error && data.error.message) || ("HTTP " + r.status));
+        const text = (data.text || "").trim();
+        micBtn.textContent = "🎤";
+        if(text){ inputEl.value = text; send(); }
+        else addMsg("assistant", "Nanba, voice puriyala. Konjam sathama pesi marupadiyum 🎤 try pannunga.");
+      }catch(e){
+        micBtn.textContent = "🎤";
+        addMsg("assistant", "Nanba, voice purinjikka mudiyala (" + e.message + "). Marupadiyum 🎤 try pannunga.");
+      }
+    };
+    recorder.start();
+    recording = true;
+    micBtn.textContent = "🔴";
+    inputEl.placeholder = "Pesunga nanba… mudinjadhum 🔴 marupadiyum click pannunga";
+  }catch(e){
+    micBtn.textContent = "🎤";
+    addMsg("assistant", "Nanba, mic permission kidaikkala. Browser la mic Allow kudunga, apram 🎤 click pannunga.");
+  }
+};
+
+/* ---------- Live voice mode (Gemini style) ---------- */
+let liveOn = false, liveStream = null, liveRec = null;
+const liveOverlay = document.getElementById("liveOverlay");
+const liveStatus = document.getElementById("liveStatus");
+const liveText = document.getElementById("liveText");
+const liveOrb = document.getElementById("liveOrb");
+function setLive(status, text, scale){
+  liveStatus.textContent = status;
+  if(text !== undefined) liveText.textContent = text;
+  liveOrb.style.transform = "scale(" + (scale || 1) + ")";
+}
+async function transcribeBlob(blob, mime){
+  const ext = (mime || "").includes("webm") ? "webm" : "mp4";
+  const fd = new FormData();
+  fd.append("file", blob, "voice." + ext);
+  fd.append("model", "whisper-large-v3-turbo");
+  fd.append("language", "ta");
+  const r = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+    method: "POST", headers: { "Authorization": "Bearer " + groqKey }, body: fd
+  });
+  const data = await r.json();
+  if(!r.ok) throw new Error((data.error && data.error.message) || ("HTTP " + r.status));
+  return (data.text || "").trim();
+}
+function speakAsync(text){
+  return new Promise(resolve => {
+    if(!window.speechSynthesis){ resolve(); return; }
+    const clean = text.replace(/[*_`#]/g, "").slice(0, 700);
+    if(!clean.trim()){ resolve(); return; }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(clean);
+    const tamil = /[\u0B80-\u0BFF]/.test(clean);
+    u.lang = tamil ? "ta-IN" : "en-IN";
+    u.rate = 0.95;
+    const voices = speechSynthesis.getVoices();
+    const v = voices.find(x => x.lang && x.lang.toLowerCase().startsWith(tamil ? "ta" : "en-in"))
+           || voices.find(x => x.lang && x.lang.toLowerCase().startsWith("en"));
+    if(v) u.voice = v;
+    u.onend = resolve; u.onerror = resolve;
+    speechSynthesis.speak(u);
+  });
+}
+async function liveListenOnce(){
+  return new Promise(async (resolve) => {
+    const chunks = [];
+    liveRec = new MediaRecorder(liveStream);
+    liveRec.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
+    // silence detection
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = ctx.createMediaStreamSource(liveStream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 512;
+    src.connect(analyser);
+    const buf = new Uint8Array(analyser.frequencyBinCount);
+    let spoke = false, silentSince = Date.now(), started = Date.now();
+    const timer = setInterval(() => {
+      analyser.getByteTimeDomainData(buf);
+      let sum = 0;
+      for(const v of buf){ const d = (v - 128) / 128; sum += d * d; }
+      const rms = Math.sqrt(sum / buf.length);
+      liveOrb.style.transform = "scale(" + (1 + Math.min(rms * 2.2, 0.45)) + ")";
+      if(rms > 0.045){ spoke = true; silentSince = Date.now(); }
+      const silentFor = Date.now() - silentSince;
+      if((spoke && silentFor > 1600) || Date.now() - started > 30000){
+        clearInterval(timer);
+        try{ ctx.close(); }catch(e){}
+        if(liveRec.state !== "inactive") liveRec.stop();
+      }
+    }, 120);
+    liveRec.onstop = () => {
+      clearInterval(timer);
+      resolve({ blob: new Blob(chunks, { type: liveRec.mimeType || "audio/mp4" }), mime: liveRec.mimeType, spoke });
+    };
+    liveRec.start();
+  });
+}
+async function liveLoop(){
+  while(liveOn){
+    setLive("🎧 Kelunga nanba, pesunga…", "", 1);
+    let heard;
+    try{ heard = await liveListenOnce(); }
+    catch(e){ break; }
+    if(!liveOn) break;
+    if(!heard.spoke) continue;
+    setLive("⏳ Purinjikkiren…", "", 1);
+    let text = "";
+    try{ text = await transcribeBlob(heard.blob, heard.mime); }
+    catch(e){ setLive("Voice puriyala nanba", e.message, 1); await new Promise(r => setTimeout(r, 1200)); continue; }
+    if(!liveOn) break;
+    if(!text) continue;
+    setLive("💬 Neenga sonnadhu:", text, 1);
+    // ask Mani through normal send pipeline, capture reply
+    const before = history.length;
+    inputEl.value = text;
+    await send();
+    const last = [...history].reverse().find(m => m.role === "assistant");
+    const reply = last ? last.content : "";
+    if(!liveOn) break;
+    setLive("🪔 Mani pesuraan…", reply, 1.12);
+    await speakAsync(reply);
+  }
+}
+document.getElementById("liveBtn").onclick = async () => {
+  if(!groqKey){
+    addMsg("assistant", "Nanba, live voice ku ⚙️ Brain la Groq key venum. Key save pannitu 🎙️ Live click pannunga.");
+    return;
+  }
+  try{
+    liveStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  }catch(e){
+    addMsg("assistant", "Nanba, mic permission kidaikkala. Browser la mic Allow kudunga, apram 🎙️ Live click pannunga.");
+    return;
+  }
+  liveOn = true;
+  liveOverlay.style.display = "flex";
+  setLive("🪔 Mani live", "Vanakkam nanba, pesunga…", 1.1);
+  await speakAsync("Vanakkam nanba, naan Mani. Pesunga, naan kelkkiren.");
+  liveLoop();
+};
+document.getElementById("liveStopBtn").onclick = () => {
+  liveOn = false;
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  try{ if(liveRec && liveRec.state !== "inactive") liveRec.stop(); }catch(e){}
+  try{ if(liveStream) liveStream.getTracks().forEach(t => t.stop()); }catch(e){}
+  liveOverlay.style.display = "none";
+};
+
+/* ---------- Gemini Live real-time voice ---------- */
+let geminiKey = "";
+try { geminiKey = localStorage.getItem("mani_gemini_key") || ""; } catch(e){}
+const geminiMsg = document.getElementById("geminiMsg");
+function renderGeminiMsg(){ geminiMsg.textContent = geminiKey ? "✅ Gemini Live key save aayirukku. 🎙️ Live click panna real-time pesalam." : "Key illa. 🎙️ Live ippo normal voice mode la work aagum."; }
+renderGeminiMsg();
+document.getElementById("saveGeminiBtn").onclick = () => {
+  const v = document.getElementById("geminiKey").value.trim();
+  if(!v) return;
+  geminiKey = v;
+  try { localStorage.setItem("mani_gemini_key", v); } catch(e){}
+  document.getElementById("geminiKey").value = "";
+  renderGeminiMsg();
+};
+let rtWs = null, rtCtx = null, rtPlayCtx = null, rtNextTime = 0, rtSources = [];
+function b64FromInt16(int16){
+  const bytes = new Uint8Array(int16.buffer);
+  let bin = "";
+  for(let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function playPcm24(b64){
+  const bin = atob(b64);
+  const buf = new ArrayBuffer(bin.length);
+  const view = new Uint8Array(buf);
+  for(let i = 0; i < bin.length; i++) view[i] = bin.charCodeAt(i);
+  const int16 = new Int16Array(buf);
+  const float = new Float32Array(int16.length);
+  for(let i = 0; i < int16.length; i++) float[i] = int16[i] / 32768;
+  const audioBuf = rtPlayCtx.createBuffer(1, float.length, 24000);
+  audioBuf.copyToChannel(float, 0);
+  const src = rtPlayCtx.createBufferSource();
+  src.buffer = audioBuf;
+  src.connect(rtPlayCtx.destination);
+  const now = rtPlayCtx.currentTime;
+  if(rtNextTime < now) rtNextTime = now + 0.18;
+  src.start(rtNextTime);
+  rtNextTime += audioBuf.duration;
+  rtSources.push(src);
+  src.onended = () => { rtSources = rtSources.filter(x => x !== src); };
+}
+function stopPlayback(){
+  rtSources.forEach(x => { try{ x.stop(); }catch(e){} });
+  rtSources = [];
+  rtNextTime = 0;
+}
+async function startGeminiLive(){
+  liveOverlay.style.display = "flex";
+  setLive("⏳ Mani connect aaguraan…", "", 1);
+  liveStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  rtCtx = new (window.AudioContext || window.webkitAudioContext)();
+  rtPlayCtx = new (window.AudioContext || window.webkitAudioContext)();
+  await rtCtx.resume(); await rtPlayCtx.resume();
+  const url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + encodeURIComponent(geminiKey);
+  rtWs = new WebSocket(url);
+  rtWs.onopen = () => {
+    rtWs.send(JSON.stringify({ setup: {
+      model: "models/gemini-4-live",
+      generationConfig: { responseModalities: ["AUDIO"] },
+      systemInstruction: { parts: [{ text: SYSTEM_PROMPT + "\n" + memoryPrompt() + "\nPesum pothu romba short ah, 1-2 line la, friend maadhiri Tanglish la pesu. Navin pesuradha kettutu udane reply pannu, wait pannaadha. Long list, long explanation vendaam. Navin naduvula pesina udane niruthi kelu." }] },
+      inputAudioTranscription: {},
+      outputAudioTranscription: {}
+    }}));
+  };
+  rtWs.onmessage = async (ev) => {
+    let msg;
+    try{ msg = JSON.parse(typeof ev.data === "string" ? ev.data : await ev.data.text()); }catch(e){ return; }
+    if(msg.setupComplete){
+      liveOn = true;
+      setLive("🎧 Kelunga nanba, pesunga…", "Mani kekkuraan, neenga pesunga", 1.05);
+      startMicStreaming();
+      return;
+    }
+    const sc = msg.serverContent;
+    if(sc){
+      if(sc.interrupted){ stopPlayback(); setLive("🎧 Kelunga nanba…", "", 1); }
+      if(sc.inputTranscription && sc.inputTranscription.text) setLive("💬 Neenga:", sc.inputTranscription.text, 1.05);
+      if(sc.outputTranscription && sc.outputTranscription.text) setLive("🪔 Mani pesuraan…", sc.outputTranscription.text, 1.15);
+      const parts = sc.modelTurn && sc.modelTurn.parts ? sc.modelTurn.parts : [];
+      for(const part of parts){
+        if(part.inlineData && part.inlineData.data) playPcm24(part.inlineData.data);
+      }
+      if(sc.turnComplete) setLive("🎧 Kelunga nanba, pesunga…", "", 1);
+    }
+  };
+  rtWs.onerror = () => setLive("❌ Connect aagala nanba", "Gemini key correct ah nu ⚙️ Brain la check pannunga", 1);
+  rtWs.onclose = (e) => { if(liveOn) setLive("Live mudinjiduchu", e.reason || "", 1); };
+}
+async function startMicStreaming(){
+  const workletCode = `
+    class ManiMic extends AudioWorkletProcessor {
+      process(inputs){
+        const ch = inputs[0] && inputs[0][0];
+        if(ch) this.port.postMessage(ch.slice(0));
+        return true;
+      }
+    }
+    registerProcessor("mani-mic", ManiMic);`;
+  const blobUrl = URL.createObjectURL(new Blob([workletCode], { type: "application/javascript" }));
+  await rtCtx.audioWorklet.addModule(blobUrl);
+  const src = rtCtx.createMediaStreamSource(liveStream);
+  const node = new AudioWorkletNode(rtCtx, "mani-mic");
+  const inRate = rtCtx.sampleRate;
+  node.port.onmessage = (e) => {
+    if(!liveOn || !rtWs || rtWs.readyState !== 1) return;
+    const input = e.data;
+    const ratio = inRate / 16000;
+    const outLen = Math.floor(input.length / ratio);
+    const int16 = new Int16Array(outLen);
+    let sum = 0;
+    for(let i = 0; i < outLen; i++){
+      const v = Math.max(-1, Math.min(1, input[Math.floor(i * ratio)]));
+      int16[i] = v * 32767;
+      sum += v * v;
+    }
+    const rms = Math.sqrt(sum / outLen);
+    liveOrb.style.transform = "scale(" + (1 + Math.min(rms * 2.4, 0.5)) + ")";
+    rtWs.send(JSON.stringify({ realtimeInput: { audio: { data: b64FromInt16(int16), mimeType: "audio/pcm;rate=16000" } } }));
+  };
+  src.connect(node);
+}
+// Live button: Gemini key irundha real-time, illa na pazhaya mode
+const oldLiveClick = document.getElementById("liveBtn").onclick;
+document.getElementById("liveBtn").onclick = async () => {
+  if(geminiKey){
+    try{ await startGeminiLive(); }
+    catch(e){
+      liveOverlay.style.display = "none";
+      addMsg("assistant", "Nanba, live connect aagala (" + e.message + "). Mic permission Allow kuduthu marupadiyum try pannunga.");
+    }
+  } else {
+    addMsg("assistant", "Nanba, Gemini maadhiri real-time pesuradhukku free Gemini key venum. ⚙️ Brain open panni, Google AI Studio la free key create panni paste pannunga. Ippo normal live mode start pandren.");
+    oldLiveClick();
+  }
+};
+const oldStopClick = document.getElementById("liveStopBtn").onclick;
+document.getElementById("liveStopBtn").onclick = () => {
+  stopPlayback();
+  try{ if(rtWs) rtWs.close(); }catch(e){}
+  try{ if(rtCtx) rtCtx.close(); }catch(e){}
+  try{ if(rtPlayCtx) rtPlayCtx.close(); }catch(e){}
+  rtWs = null;
+  oldStopClick();
+};
+
+/* ---------- Phone -> Laptop relay ---------- */
+const RELAY_TOPIC = "mani-navin-362c0c8063ce";
+let relaySource = null;
+async function relaySend(text){
+  try{
+    await fetch("https://ntfy.sh/" + RELAY_TOPIC, { method: "POST", body: text });
+    return true;
+  }catch(e){ return false; }
+}
+async function initRelay(){
+  if(await checkAgent()){
+    // Laptop Mani: phone instructions kekkum
+    relaySource = new EventSource("https://ntfy.sh/" + RELAY_TOPIC + "/sse");
+    relaySource.onmessage = (e) => {
+      try{
+        const j = JSON.parse(e.data);
+        if(j.event === "message" && j.message){
+          inputEl.value = j.message;
+          send();
+        }
+      }catch(err){}
+    };
+  }
+}
+initRelay();
+
+/* ---------- Wire up ---------- */
+sendBtn.onclick = send;
+inputEl.addEventListener("keydown", e => {
+  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
+});
+inputEl.addEventListener("input", () => {
+  inputEl.style.height = "auto";
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 140) + "px";
+});
+const searchBtn = document.getElementById("searchBtn");
+searchBtn.onclick = () => {
+  webSearch = !webSearch;
+  searchBtn.classList.toggle("on", webSearch);
+  searchBtn.textContent = webSearch ? "🌐 Web Search ON" : "🌐 Web Search";
+};
+const fileInput = document.getElementById("fileInput");
+document.getElementById("fileBtn").onclick = () => fileInput.click();
+fileInput.onchange = () => { if(fileInput.files.length) learnFiles([...fileInput.files]); fileInput.value = ""; };
+document.getElementById("clearBtn").onclick = () => {
+  history = []; save("mani_history", history);
+  chatEl.innerHTML = "";
+  addMsg("assistant", "Chat clear panniten nanba 🧹 Kaththukitta files memory la dhaan irukkum. Enna venum, kelunga!");
+};
+
+const settingsEl = document.getElementById("settings");
+document.getElementById("memoryBtn").onclick = () => {
+  const panel = document.getElementById("memoryPanel");
+  panel.style.display = panel.style.display === "none" ? "block" : "none";
+  renderMemories();
+};
+document.getElementById("memoryAddBtn").onclick = () => {
+  const inp = document.getElementById("memoryInput");
+  const v = inp.value.trim();
+  if(v){ memories.push(v); save("mani_memory", memories); inp.value = ""; renderMemories(); }
+};
+document.getElementById("settingsBtn").onclick = () => {
+  settingsEl.style.display = settingsEl.style.display === "block" ? "none" : "block";
+  updateBrainStatus();
+};
+document.getElementById("saveKeyBtn").onclick = () => {
+  const v = document.getElementById("groqKey").value.trim();
+  if(!v){ document.getElementById("keyMsg").textContent = "Key paste pannunga nanba."; return; }
+  groqKey = v;
+  try { localStorage.setItem("mani_groq_key", v); } catch(e){}
+  document.getElementById("groqKey").value = "";
+  updateBrainStatus(); checkOllama();
+  addMsg("assistant", "✅ Groq cloud brain ON panniten nanba ☁️ Ippo periya model la fast ah pesuven. Enna venum, kelunga!");
+};
+document.getElementById("removeKeyBtn").onclick = () => {
+  groqKey = "";
+  try { localStorage.removeItem("mani_groq_key"); } catch(e){}
+  updateBrainStatus(); checkOllama();
+  addMsg("assistant", "Ok nanba, Groq key delete panniten. Ippo local brain (Ollama) dhaan use pannuven 💻");
+};
+
+/* ---------- Start ---------- */
+updateBrainStatus();
+renderFiles();
+if(history.length){
+  for(const m of history.slice(-20)) addMsg(m.role === "user" ? "user" : "assistant", m.content);
+} else {
+  addMsg("assistant", "Vanakkam nanba! 🪔 Naan Mani, unga sondha AI.\n\n" +
+    "• ⚙️ Brain settings la Groq key paste panna cloud brain (periya model, fast), illa na laptop local brain.\n" +
+    "• Endha language layum kelunga — Tanglish, Tamil, English, Hindi… adhe language la answer pandren.\n" +
+    "• 📄 File kudutha fulla kaththukittu, adhulendhu answer pandren.\n" +
+    "• 🌐 Web Search ON panna internet la thedi source oda answer pandren.\n\nEnna venum nanba?");
+}
+checkOllama();
+setInterval(checkOllama, 30000);
+inputEl.focus();
+</script>
+</body>
+</html>
