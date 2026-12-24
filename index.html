@@ -628,7 +628,7 @@ async function askTalentBrain(messages,onToken){
 }
 
 async function askGroq(messages,onToken){return askTalentBrain(messages,onToken);}
-async function send(){
+async function send(fromRelay){
   let text = inputEl.value.trim();
   text = text.replace(/you\s*tube/gi, "YouTube").replace(/aroplenla powom/gi, "Paal Dabba Aeroplane la povom").replace(/aroplen/gi, "Aeroplane").replace(/chinrella/gi, "Cindrella").replace(/tranding/gi, "trending");
   if(!text || busy) return;
@@ -675,6 +675,7 @@ async function send(){
     return;
   }
   if(laptopWork && !(await checkAgent())){
+    if(fromRelay){ addMsg("assistant", "Nanba, laptop agent offline. Adhanala screen velai seiya mudiyala. Laptop la mani_agent.py start pannanum."); busy=false; sendBtn.disabled=false; return; }
     window.__maniPhone = true; const ok = await relaySend(text);
     const b = addMsg("assistant", ok
       ? "📲 Nanba, indha velaiya laptop Mani ku anuppiten. Laptop la Mani open la irundha ippo seiyuvaan."
@@ -1189,7 +1190,7 @@ async function initRelay(){
               }
             } else {
               inputEl.value = j.message;
-              send();
+              send(true);
             }
           }
         }catch(e){}
