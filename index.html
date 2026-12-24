@@ -545,7 +545,7 @@ async function askGroq(messages, onToken){
 
 async function send(){
   let text = inputEl.value.trim();
-  text = text.replace(/you\s*tube/gi, "YouTube").replace(/aroplenla powom/gi, "Aeroplane la povom").replace(/aroplen/gi, "Aeroplane");
+  text = text.replace(/you\s*tube/gi, "YouTube").replace(/aroplenla powom/gi, "Paal Dabba Aeroplane la povom").replace(/aroplen/gi, "Aeroplane");
   if(!text || busy) return;
   busy = true; sendBtn.disabled = true;
   inputEl.value = ""; inputEl.style.height = "auto";
@@ -1067,7 +1067,7 @@ async function initRelay(){
             relaySeen.add(j.id);
             if(!j.message.startsWith("PHONE::")) return;
             if(window.__maniPhone) return;
-            j.message = j.message.slice(7).replace(/you\s*tube/gi, "YouTube").replace(/aroplenla powom/gi, "Aeroplane la povom");
+            j.message = j.message.slice(7).replace(/you\s*tube/gi, "YouTube").replace(/aroplenla powom/gi, "Paal Dabba Aeroplane la povom");
             const t = j.message.toLowerCase();
             const sm = t.match(/(youtube|instagram|facebook|gmail|google|whatsapp|linkedin|github|chatgpt|spotify|amazon|flipkart)/);
             if(sm){
