@@ -1053,11 +1053,16 @@ async function initRelay(){
           if(j.event === "message" && j.message && !relaySeen.has(j.id)){
             relaySeen.add(j.id);
             const t = j.message.toLowerCase();
-            if(t.includes("youtube")){
-              const q = j.message.replace(/laptop la|youtube la|youtube|open pannu|search pannu|play pannu|\bla\b/gi, "").trim();
-              addMsg("assistant", "📺 Seri nanba, Chrome la YouTube open pandren!"); await new Promise(r => setTimeout(r, 1800));
-              window.location.href = q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : "https://www.youtube.com";
-            } else if(!window.__maniPhone){
+            const sm = t.match(/(youtube|instagram|facebook|gmail|google|whatsapp|linkedin|github|chatgpt|spotify|amazon|flipkart)/);
+            if(window.__maniPhone){
+              addMsg("assistant", "✅ Nanba, laptop la velai mudinjiduchu!");
+            } else if(sm){
+              const site = sm[1];
+              const urls = {youtube:"https://www.youtube.com",instagram:"https://www.instagram.com",facebook:"https://www.facebook.com",gmail:"https://mail.google.com",google:"https://www.google.com",whatsapp:"https://web.whatsapp.com",linkedin:"https://www.linkedin.com",github:"https://github.com",chatgpt:"https://chatgpt.com",spotify:"https://open.spotify.com",amazon:"https://www.amazon.in",flipkart:"https://www.flipkart.com"};
+              const q = j.message.replace(new RegExp(site + " la|" + site + "|laptop la|open pannu|search pannu|play pannu|\\bla\\b","gi"), "").trim();
+              addMsg("assistant", "🌐 Seri nanba, Chrome la " + site + " open pandren!"); await new Promise(r => setTimeout(r, 1800));
+              window.location.href = site === "youtube" && q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : (q ? "https://www.google.com/search?q=" + encodeURIComponent(site + " " + q) : urls[site]);
+            } else {
               inputEl.value = j.message;
               send();
             }
