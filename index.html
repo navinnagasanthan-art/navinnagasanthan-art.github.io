@@ -549,7 +549,7 @@ async function send(){
   inputEl.value = ""; inputEl.style.height = "auto";
   addMsg("user", text);
   history.push({ role: "user", content: text });
-  const laptopWork = /(youtube|open pannu|screen|play pannu|skip pannu|laptop|file|app open|volume|lock pannu|type pannu|click pannu)/i.test(text);
+  const laptopWork = /(youtube|instagram|facebook|gmail|google|whatsapp|linkedin|github|chatgpt|spotify|amazon|flipkart|open pannu|search pannu|screen|play pannu|skip pannu|laptop|file|app open|volume|lock pannu|type pannu|click pannu)/i.test(text);
   const siteMatch = text.match(/(youtube|instagram|facebook|gmail|google|whatsapp|linkedin|github|chatgpt|spotify|amazon|flipkart)/i);
   if(laptopWork && siteMatch && !/youtube/i.test(text)){
     const site = siteMatch[1].toLowerCase();
@@ -568,7 +568,7 @@ async function send(){
     return;
   }
   if(laptopWork && /youtube/i.test(text)){
-    const q = text.replace(/laptop la|youtube|open pannu|play pannu/gi, "").trim();
+    const q = text.replace(/laptop la|youtube la|youtube|open pannu|search pannu|play pannu|\bla\b/gi, "").trim();
     const url = q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : "https://www.youtube.com";
     if(await checkAgent()){
       addMsg("assistant", "📺 Seri nanba, Chrome la YouTube open pandren!");
@@ -1054,7 +1054,7 @@ async function initRelay(){
             relaySeen.add(j.id);
             const t = j.message.toLowerCase();
             if(t.includes("youtube")){
-              const q = j.message.replace(/laptop la|youtube|open pannu|play pannu/gi, "").trim();
+              const q = j.message.replace(/laptop la|youtube la|youtube|open pannu|search pannu|play pannu|\bla\b/gi, "").trim();
               addMsg("assistant", "📺 Seri nanba, Chrome la YouTube open pandren!"); await new Promise(r => setTimeout(r, 1800));
               window.location.href = q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : "https://www.youtube.com";
             } else if(!window.__maniPhone){
