@@ -613,6 +613,16 @@ async function send(){
     }catch(e){ addMsg("assistant", "Nanba setup mudiyala: " + e.message); }
     busy = false; sendBtn.disabled = false; return;
   }
+
+  if(/app install setup/i.test(text)){
+    addMsg("assistant", "📱 Mani app laptop la install pandren nanba…");
+    try{
+      const ps = "$csc='C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe'; & $csc /target:winexe /out:C:\\Users\\navin\\Documents\\ManiAI\\Mani.exe /reference:System.Speech.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll C:\\Users\\navin\\Documents\\ManiAI\\Mani.cs; $ws=New-Object -ComObject WScript.Shell; $startup=[Environment]::GetFolderPath('Startup'); $desktop=[Environment]::GetFolderPath('Desktop'); foreach($dir in @($startup,$desktop)){ $lnk=$ws.CreateShortcut((Join-Path $dir 'ManiApp.lnk')); $lnk.TargetPath='C:\\Users\\navin\\Documents\\ManiAI\\Mani.exe'; $lnk.WorkingDirectory='C:\\Users\\navin\\Documents\\ManiAI'; $lnk.Save() }; Start-Process 'C:\\Users\\navin\\Documents\\ManiAI\\Mani.exe'; 'MANI_APP_OK'";
+      const out = await laptopDo("run_powershell", {command: ps});
+      addMsg("assistant", "✅ Mani app install aagiduchu nanba! Laptop on aana app start aagum, Hey Mani na Sollunga nanba nu sollum. " + out);
+    }catch(e){ addMsg("assistant", "Nanba app install mudiyala: " + e.message); }
+    busy = false; sendBtn.disabled = false; return;
+  }
   const remembered = maybeRemember(text);
 
   const body = addMsg("assistant", "");
