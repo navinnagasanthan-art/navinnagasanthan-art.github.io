@@ -550,6 +550,19 @@ async function send(){
   addMsg("user", text);
   history.push({ role: "user", content: text });
   const laptopWork = /(youtube|open pannu|screen|play pannu|skip pannu|laptop|file|app open|volume|lock pannu|type pannu|click pannu)/i.test(text);
+  if(laptopWork && /youtube/i.test(text)){
+    const q = text.replace(/laptop la|youtube|open pannu|play pannu/gi, "").trim();
+    const url = q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : "https://www.youtube.com";
+    if(await checkAgent()){
+      await laptopDo("open_url", {url});
+      addMsg("assistant", "📺 Nanba, laptop la YouTube open panniten!");
+    } else {
+      window.__maniPhone = true; await relaySend(text);
+      addMsg("assistant", "📲 Nanba, laptop Mani ku anuppiten. Ippo YouTube open aagum.");
+    }
+    busy = false; sendBtn.disabled = false;
+    return;
+  }
   if(laptopWork && !(await checkAgent())){
     window.__maniPhone = true; const ok = await relaySend(text);
     const b = addMsg("assistant", ok
