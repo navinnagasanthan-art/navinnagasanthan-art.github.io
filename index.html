@@ -638,7 +638,7 @@ async function send(fromRelay){
   history.push({ role: "user", content: text });
   const laptopWork = /(youtube|instagram|facebook|gmail|google|whatsapp|linkedin|github|chatgpt|spotify|amazon|flipkart|open pannu|search pannu|screen|play pannu|skip pannu|laptop|file|app open|volume|lock pannu|type pannu|click pannu)/i.test(text);
   const siteMatch = text.match(/(youtube|instagram|facebook|gmail|google|whatsapp|linkedin|github|chatgpt|spotify|amazon|flipkart)/i);
-  if(laptopWork && siteMatch && !/youtube/i.test(text)){
+  if(laptopWork && siteMatch && !/youtube/i.test(text) && !/(msg|message|contact|type panni|anuppu|screen)/i.test(text)){
     const site = siteMatch[1].toLowerCase();
     const urls = {instagram:"https://www.instagram.com",facebook:"https://www.facebook.com",gmail:"https://mail.google.com",google:"https://www.google.com",whatsapp:"https://web.whatsapp.com",linkedin:"https://www.linkedin.com",github:"https://github.com",chatgpt:"https://chatgpt.com",spotify:"https://open.spotify.com",amazon:"https://www.amazon.in",flipkart:"https://www.flipkart.com"};
     const q = text.replace(new RegExp(site,"ig"),"").replace(/laptop la|open pannu|search pannu|play pannu/gi,"").trim();
@@ -1176,7 +1176,7 @@ async function initRelay(){
             const t = j.message.toLowerCase();
             let sm = t.match(/(youtube|instagram|facebook|gmail|google|whatsapp|linkedin|github|chatgpt|spotify|amazon|flipkart)/);
             if(!sm && /play/.test(t) && /song/.test(t)) sm = ["youtube", "youtube"];
-            if(sm){
+            if(sm && !/(msg|message|contact|type panni|anuppu|screen)/i.test(j.message)){
               const site = sm[1];
               const urls = {youtube:"https://www.youtube.com",instagram:"https://www.instagram.com",facebook:"https://www.facebook.com",gmail:"https://mail.google.com",google:"https://www.google.com",whatsapp:"https://web.whatsapp.com",linkedin:"https://www.linkedin.com",github:"https://github.com",chatgpt:"https://chatgpt.com",spotify:"https://open.spotify.com",amazon:"https://www.amazon.in",flipkart:"https://www.flipkart.com"};
               const q = j.message.replace(new RegExp(site + " la|" + site + "|laptop la|open panni|open pannu|search pannu|play pannu|ad vantha skip pannu|ad vandha skip pannu|skip pannu|\\bla\\b","gi"), "").replace(/\s+/g," ").trim();
