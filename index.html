@@ -604,6 +604,15 @@ async function send(){
     try{ await laptopDo("run_powershell", {command: "$p=(Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue).OwningProcess; Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile','-Command',\"Start-Sleep 2; if($p){Stop-Process -Id $p -Force}; Set-Location C:\\Users\\navin\\Documents\\ManiAI; python mani_agent.py\""}); }catch(e){}
     busy = false; sendBtn.disabled = false; return;
   }
+  if(/autostart setup/i.test(text)){
+    addMsg("assistant", "🚀 Laptop on aana Mani auto-open setup pandren nanba…");
+    try{
+      const ps = "$ws=New-Object -ComObject WScript.Shell; $chrome='C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'; if(!(Test-Path $chrome)){$chrome='C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'}; $startup=[Environment]::GetFolderPath('Startup'); $desktop=[Environment]::GetFolderPath('Desktop'); foreach($dir in @($startup,$desktop)){ $lnk=$ws.CreateShortcut((Join-Path $dir 'Mani.lnk')); $lnk.TargetPath=$chrome; $lnk.Arguments='--app=https://navinnagasanthan-art.github.io/'; $lnk.Save() }; $lnk2=$ws.CreateShortcut((Join-Path $startup 'ManiAgent.lnk')); $lnk2.TargetPath='pythonw.exe'; $lnk2.Arguments='C:\\Users\\navin\\Documents\\ManiAI\\mani_agent.py'; $lnk2.WorkingDirectory='C:\\Users\\navin\\Documents\\ManiAI'; $lnk2.Save(); 'AUTOSTART_OK'";
+      const out = await laptopDo("run_powershell", {command: ps});
+      addMsg("assistant", "✅ Setup mudinjiduchu nanba! Laptop on aana Mani app + agent auto-open aagum. Desktop la Mani icon um irukkum. " + out);
+    }catch(e){ addMsg("assistant", "Nanba setup mudiyala: " + e.message); }
+    busy = false; sendBtn.disabled = false; return;
+  }
   const remembered = maybeRemember(text);
 
   const body = addMsg("assistant", "");
@@ -1195,6 +1204,19 @@ inputEl.focus();
   document.addEventListener('click', ()=>{ if(!rec) start(); }, {once:true});
   start();
 })();
+</script>
+
+<script>
+// Mani autostart setup command
+document.addEventListener('DOMContentLoaded',()=>{
+  const oldSend = window.send;
+});
+async function maniAutostart(){
+  const ps = `$ws=New-Object -ComObject WScript.Shell; $chrome='C:\Program Files\Google\Chrome\Application\chrome.exe'; if(!(Test-Path $chrome)){$chrome='C:\Program Files (x86)\Google\Chrome\Application\chrome.exe'}; $startup=[Environment]::GetFolderPath('Startup'); $desktop=[Environment]::GetFolderPath('Desktop'); foreach($dir in @($startup,$desktop)){ $lnk=$ws.CreateShortcut((Join-Path $dir 'Mani.lnk')); $lnk.TargetPath=$chrome; $lnk.Arguments='--app=https://navinnagasanthan-art.github.io/'; $lnk.Save() }; $lnk2=$ws.CreateShortcut((Join-Path $startup 'ManiAgent.lnk')); $lnk2.TargetPath='pythonw.exe'; $lnk2.Arguments='C:\Users\navin\Documents\ManiAI\mani_agent.py'; $lnk2.WorkingDirectory='C:\Users\navin\Documents\ManiAI'; $lnk2.Save(); 'AUTOSTART_OK'`;
+  const r = await fetch('http://127.0.0.1:8765/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'run_powershell',args:{command:ps}})});
+  return await r.text();
+}
+window.maniAutostart = maniAutostart;
 </script>
 </body>
 </html>
